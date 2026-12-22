@@ -83,7 +83,7 @@ Repeat with a full meter and a simulated service outage. Ask the player why live
 
 ## Save and come back
 
-Use version C. The player has written “right edge, red shirt” in Notes and has the blurry picture open. Spend the last five points on a reply from Ren. Leave “is that your grandad” unsent in Jules’s chat.
+Play as a guest using version C. The player has written “right edge, red shirt” in Notes and has the blurry picture open. Spend the last five points on a reply from Ren. Leave “is that your grandad” unsent in Jules’s chat.
 
 1. Choose **Save & Quit**. Confirm the save time on the title screen and close the browser.
 2. Reopen the game in the same browser while the shared token budget is empty. Try a different prepared story, then choose **Continue** and select Jules’s save. The photo, private note, draft and Ren’s reply should all be there. Jules has received nothing. The player can finish locally or leave again.
@@ -91,6 +91,16 @@ Use version C. The player has written “right edge, red shirt” in Notes and h
 4. Restore enough personal and shared capacity for a live reply. The title screen offers **Resume live chat**. The five points have returned once. Check that resuming leaves the draft untouched. Sending it starts one live request.
 
 Repeat with a failed save. The game should stay open and the previous save should still load. Then save while Ren is answering. On return, check that there is only one answer and at most one charge, even if the original reply arrives late.
+
+## Continue on another device
+
+1. On a laptop, sign in and choose to copy Jules’s guest story to the account. Leave another guest story on the laptop. With the battery still at zero, choose **Save & Quit** and wait for **Saved to cloud**.
+2. On a phone with no previous game data, sign in to the same account. Choose **Continue**. Only Jules’s story should appear. Check the blurry picture, Ren’s reply, the player’s note and the unsent question. Nothing has been sent to Jules. The battery is still empty.
+3. Continue locally and ask Bea a question to trigger an autosave. On the laptop, check that the autosave includes Bea’s answer and the manual save still opens before that exchange. No step needs a Gemini request.
+
+Now open the same manual save on both devices. Disconnect the laptop, add “ask about the last shift” to Notes and save. The laptop should say **Sync pending**. On the phone, change the draft to “did he always wave?” and save to the cloud. Reconnect the laptop. The player should be able to reopen either version and tell which one contains the new note.
+
+Repeat with cloud uploads paused and sign-in still available. Save on the laptop, switch accounts and resume uploads. The second player should see none of the first account’s saves or pending uploads. Sign back in as the first player and check that the unsynced change can still be recovered.
 
 ## Play a full story at zero
 

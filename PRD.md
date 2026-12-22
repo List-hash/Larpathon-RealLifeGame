@@ -19,7 +19,7 @@ This document describes the intended game. The [existing prototype](README.md) i
 | Files          | Browse pictures and other fictional files in any order. Work out what details mean and bring them up naturally.                           |
 | Discovery      | Notice details for yourself. No highlighted clues, automatic deductions, collection checklist or required evidence.                       |
 | Social Battery | Energy returns as Gemini token capacity recovers, even while the game is closed. At zero, the full game still works locally.              |
-| Save progress  | Save at any time. At zero energy, keep playing locally or save and quit. Continue the same conversation when live replies return.         |
+| Save progress  | Sign in to save to Supabase `larpathon` and continue on another device. Guests can save and play in the same browser.                     |
 | Notes          | Start with a blank, ordinary text editor. Everything on the page comes from the player.                                                   |
 | Desktop        | Open, close, move and arrange apps like normal desktop windows. Use several apps at once, including side by side.                         |
 
@@ -133,14 +133,32 @@ Use [the zero-energy playtest](docs/scenarios.md#play-a-full-story-at-zero) to c
 
 ## Save and continue
 
-Offer **Save Game** and **Save & Quit** in the game menu at any energy level. At zero, also offer **Save & Quit** beside **Keep playing**. Saving and loading work without Gemini. Time away never advances the story or hurts a friendship.
+**A player can save at zero energy, close the browser and continue on another device.** Store signed-in players’ progress in the Supabase database `larpathon`. Saving, syncing and loading cost no energy and make no Gemini requests. Time away never advances the story or hurts a friendship.
 
-- **Save on this device.** Keep a manual save and a separate autosave for each story in the current browser. Autosave after a completed turn and when live play pauses. Show the friend’s name, save time and “Saved on this device” after a successful write. Starting a different game keeps earlier saves. If saving fails, keep the previous save and leave the game open with a retry option.
-- **Keep the whole desktop.** Restore the exact situation and its local dialogue, each friend’s knowledge and relationship, chat histories, drafts, unread messages, files, posts, private Notes including unsaved edits, and open windows. Save only the consequences of calls. Quitting ends a call and releases the microphone. Continuing never reconnects it.
-- **Continue from the title screen.** Show the most recent save, a way to choose another, and current live availability. Read the current balance from the server. Exclude energy from saves. Offer **Resume live chat** when the next reply fits both budgets and the service is available. Players can always resume locally. Leave drafts unsent and wait for the player to act.
-- **Handle an interrupted reply once.** Remember which sent messages are awaiting a reply. Recover a completed reply once if available. Otherwise let the player finish that turn locally or wait for live chat. Loading alone never resubmits a request, spends energy or duplicates a relationship change.
+### Saving a story
 
-Try [saving mid-conversation](docs/scenarios.md#save-and-come-back) before and after capacity returns.
+- **Sign in for cloud saves** from the title screen or the game menu using [Supabase Auth](https://supabase.com/docs/guides/auth). Explain that cloud saves include chats, unsent drafts and private Notes. Guests can play and save in the current browser. On sign-in, let them choose which guest stories to copy to their account.
+- Offer **Save Game** and **Save & Quit** at any energy level. At zero, also offer **Save & Quit** beside **Keep playing**. Keep a manual save and a separate autosave for each playthrough. Autosave after each completed turn and when live play pauses. Starting another game preserves earlier saves.
+- Show the friend’s name, save time and where the save is available. Show **Saved to cloud** only after Supabase confirms the write. Guests see **Saved on this device** after a successful local save.
+- If the connection drops, keep a local copy marked **Saved on this device · Sync pending**. Let the player quit after explaining that another device will still see the last synced version. Retry when this browser reconnects under the same account. If neither save succeeds, keep the previous save and leave the game open with a retry option.
+
+### Continuing on another device
+
+Choose **Continue** after signing in with the same account. Show the latest save first and let the player choose any other manual save or autosave. Restore the same story and local dialogue, each friend’s knowledge and relationship, chats, drafts, unread messages, files, posts, Notes including unsaved edits, and open windows. Fit the windows to the current screen.
+
+- Read the current Social Battery from the server across all devices. Carry guest usage forward on sign-in so importing a story never grants extra energy. Offer **Resume live chat** when the next reply fits both budgets and the service is available. Local play remains available at zero.
+- Leave drafts unsent. If the player saved while waiting for a reply, recover the completed reply once if available. Otherwise let them finish the turn locally or wait for live chat. Loading never resends a message or applies a relationship change twice.
+- Quitting ends a call and releases the microphone. Restore only story consequences, such as a promise the player made. Never reconnect a call or store audio, captions, transcripts or recaps. Keep private Notes and drafts out of Gemini requests.
+
+### Protecting progress in larpathon
+
+The planned `game_saves` table holds one row per account, playthrough and save type. Keep a versioned snapshot of the game, a revision number and a server timestamp. Exclude energy, usage counters and credentials from every snapshot.
+
+Use [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security) so players can only list, read, create, update or delete their own saves. Check the owner against the signed-in account and prevent changes of ownership. Keep cached saves and pending uploads separate by account. Signing out hides them immediately.
+
+When updating a save, check its revision and write the new version in one database operation. If two devices changed the same save, keep the cloud version and save the other as a separate playthrough. Show both save times and let the player choose which conversation to continue.
+
+Try [saving mid-conversation](docs/scenarios.md#save-and-come-back) and [switching devices](docs/scenarios.md#continue-on-another-device) before and after capacity returns.
 
 ## A fresh situation every New Game
 
@@ -204,5 +222,8 @@ All apps, contacts and files belong to the fictional desktop. The game needs no 
 - [ ] Open two windows, send quick messages, reload and replay. Check that both windows share one balance and each successful AI interaction is charged only once.
 - [ ] Vary the remaining personal and project tokens independently. Verify partial recharges, time away, delayed returns and no duplicate refills after reloading.
 - [ ] Save at zero and close the browser. Continue before and after live replies return. Verify the same story, private notes, draft, open photo and current energy. Simulate a failed save and recover the previous one.
+- [ ] Save to `larpathon` and continue in a fresh browser with the same account. Verify the manual save and autosave independently with Gemini unavailable.
+- [ ] Try to read or change another player’s save while signed out and from a second account. Check database access, cached copies and pending uploads.
+- [ ] Edit the same save on two devices while one is offline. Reconnect and recover either version without overwriting the other.
 
 Additional possibilities are collected in [IDEAS.md](IDEAS.md).
