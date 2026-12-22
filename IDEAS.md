@@ -1,8 +1,10 @@
 # It's Fine · 48 ideas for the next nights
 
-These are experiments for future versions. The [PRD](PRD.md) describes the playable game.
+This collection explores ways to tell stories through the desktop. The [PRD](PRD.md) records the current design direction. The [README](README.md) describes what is playable today.
 
-The design question for every feature is simple. **What could I say to Mira now that I couldn’t say before?** When a discovery only adds to a collection, look for the human detail that would bring it back into Messages.
+For a worked example, try [The last strip](docs/scenarios.md). One opening leads to three different situations, each with a different answer from the friends who were there or saw the post.
+
+**What could I say to my friend now that I couldn’t say before?** When a discovery only adds to a collection, look for the human detail that would bring it back into Messages. Several examples use Mira from the prototype.
 
 ## Three experiments to try first
 
@@ -33,7 +35,7 @@ The design question for every feature is simple. **What could I say to Mira now 
 ## Files and photographs
 
 13. **Compare the crop.** Align two versions of the Tidepool poster. A slider reveals the missing credits. A keyboard button toggles the versions and reads the change aloud.
-14. **Contact sheet.** Three photos taken seconds apart show Mira moving her bag to keep the same chair free. Selecting them in order unlocks the observation.
+14. **Contact sheet.** Three photos taken seconds apart show Mira moving her bag to keep the same chair free. The player can ask who the seat was for, in their own words.
 15. **The background detail.** A train departure board reflected in a window disproves the player’s memory of arriving on time.
 16. **File versions.** Compare the last two flyer exports. A changed print setting explains the mistake and opens a concrete way to fix it.
 17. **A familiar object.** Find the same silver pin on an old birthday photo and a coat in lost property. Remember who gave it to her.
@@ -44,7 +46,7 @@ The design question for every feature is simple. **What could I say to Mira now 
 19. **Voice memo.** Scrub a waveform to the laugh Mira wanted kept private. An annotated transcript offers the same clue without audio.
 20. **Shared playlist.** A duet moves from “play together” to “solo practice.” Ask about the cancelled rehearsal before offering to reschedule.
 21. **Two clocks.** The concert invite uses venue time. Calendar shows local time. Toggle both to uncover the hour the player missed.
-22. **Cancelled reminder.** A dismissed alert reveals that the player chose to stay at another event. A truthful apology becomes available.
+22. **Cancelled reminder.** A dismissed alert reveals that the player chose to stay at another event. See how the friend reacts when the player admits that choice.
 23. **Ticket wallet.** Two adjacent seats, one scanned ticket. Compare entry time and a message saying “almost there.”
 24. **Drawing app.** Toggle illustration layers to find Mira’s discarded dedication. Let the player ask permission before restoring it.
 
@@ -69,11 +71,11 @@ The design question for every feature is simple. **What could I say to Mira now 
 ## Mystery, pacing and replay
 
 37. **One desktop, three explanations.** Reuse the café setting with three authored causes. Seed the correct posts, dates and photos together before the first message.
-38. **Sort fact from guess.** In Notes, separate “she left at eight” from “she avoided me.” Ask a question that could disprove the guess.
+38. **Sort fact from guess.** Give players a photo timestamp that supports “she left at eight” and a rumour that suggests “she avoided me.” Players can jot down either theory in their own words and ask what happened.
 39. **A chain of discoveries.** A song title in chat opens a playlist. Its cover leads to the uncropped photo. Let a direct search reach the same place.
 40. **The other side of the screen.** After a win, show an optional epilogue in Mira’s words about the moment she decided to answer.
 41. **Rewind one choice.** After a loss, revisit the last warning. Preserve discoveries, roll back later messages and test a gentler line.
-42. **A quiet desktop.** Let players disable typing effects, use a high-contrast list of clues, or replace every picture and sound puzzle with text.
+42. **A quiet desktop.** Let players disable typing effects, use high contrast, or read descriptions and transcripts with the same observable details as pictures and recordings.
 
 ## Six more nights
 

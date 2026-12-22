@@ -1,5 +1,9 @@
 # It's Fine
 
+**Feature planning is in progress.** The [design draft](PRD.md) covers the next version. This README and screenshot describe the existing prototype.
+
+## Current prototype
+
 Mira keeps saying “it’s fine.” Explore a fictional desktop, look for clues and choose what to say. You win when she opens up and lose if she leaves the chat.
 
 Play three independent nights with written dialogue or add Gemini for custom messages and dynamic responses. The game runs in the browser with Vite, Preact and TypeScript.
@@ -60,7 +64,8 @@ npm test
 
 ## Project layout
 
-- [PRD.md](PRD.md) describes the game loop, scope, and acceptance checks.
+- [PRD.md](PRD.md) describes the next version’s game loop, desktop features and playtest goals.
+- [The last strip](docs/scenarios.md) is a paper playtest with three hidden explanations and six additional story prompts.
 - [IDEAS.md](IDEAS.md) collects 48 possible features and future stories.
 - [agents.MD](agents.MD) records the development workflow, including direct commits and pushes to `main`.
 - [src/stories.ts](src/stories.ts) holds the nights, clues and dialogue. [src/game.ts](src/game.ts) determines replies and endings.

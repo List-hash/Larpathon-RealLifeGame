@@ -1,77 +1,117 @@
 # It's Fine
 
-## Premise
+**Feature design draft · Single-player browser game**
 
-Your friend Mira insists “it’s fine.” You suspect you missed something. At your own fictional desktop, look back through yesterday’s chat, compare a social post with a photo, and decide what to say. The player wins when Mira opens up and loses when she leaves the chat.
+Your friend is clearly upset and keeps saying “it’s fine.” You’re at your own fictional computer, halfway through a conversation. There’s a picture you almost deleted, an old chat you forgot about, and a mutual friend who saw part of what happened. What do you type back?
 
-This is a single-player browser game. The pleasure is in rereading an ordinary line and realizing what it meant to the person who sent it.
+**Win** when the upset friend chooses to explain what’s really bothering them. **Lose** if that friend leaves the conversation. They can still be upset when they open up. Solving their problem is optional.
 
-## What the player does
+This document describes the intended game. The [existing prototype](README.md) is an earlier experiment with three fixed nights, preset replies and automatic clue collection. Feature design is still in progress.
 
-1. **Read the room.** Start in Messages. Mira’s two short replies set the mood. The Night menu can start any of three independent stories.
-2. **Follow a lead.** Check an earlier promise, open a comment on Loop, or inspect a marked detail in a picture. Switch apps freely. There is no countdown.
-3. **Save an observation.** Save a clue to Notes. This surfaces a specific reply in Messages without sending it. One relevant clue is enough to reach a win.
-4. **Choose the words.** Select a written reply or, with Gemini configured, write a message and optionally attach a saved clue. A player should know exactly what they are sending.
-5. **Listen and respond.** A clue changes the subject of the conversation. Taking responsibility and making room for Mira to speak can earn her trust. Pushing too hard can end the chat.
-6. **Play again.** Replay clears the run. Next night starts a different story and cycles back to the first after the third.
+## Agreed direction
 
-## The desktop
+| Feature  | Player experience                                                                                                 |
+| -------- | ----------------------------------------------------------------------------------------------------------------- |
+| Messages | Type freely from the keyboard. Gemini-powered friends reply in character and remember the current conversation.   |
+| Friends  | One upset friend anchors each game. Other friends have partial knowledge of the same situation.                   |
+| New Game | Generate a different situation every time, with a consistent history across the desktop.                          |
+| Files    | Browse pictures and other fictional files in any order. Work out what details mean and bring them up naturally.   |
+| Notes    | Start with a blank, ordinary text editor. Everything on the page comes from the player.                           |
+| Desktop  | Open, close, move and arrange apps like normal desktop windows. Use several apps at once, including side by side. |
 
-| App      | Player action                                                                 | Why it matters                                                                                                         |
-| -------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Messages | Toggle Earlier and Tonight. Choose a line or write one.                       | The earlier conversation establishes what Mira expected. All consequential choices happen here.                        |
-| Loop     | Check who posted, read the caption and expand the comment.                    | A bystander can reveal a detail the player overlooked or misunderstood.                                                |
-| Files    | Read a note, open the original image and inspect marked details.              | The context of the photo can change the meaning of the public version. Some details just add texture.                  |
-| Notes    | Review clues by source, bring one back to Messages and look for a connection. | The player can distinguish saved observations from clues already discussed. Related evidence reveals an extra insight. |
+The following sections propose how these features work together. [The last strip](docs/scenarios.md) is a paper playtest with three possible explanations for the same opening.
 
-On wide screens keep Messages open next to a second app. On phones use a bottom app switcher with one window at a time. Preserve conversation state, saved clues and unfinished drafts while switching apps. All accounts, files, timestamps and photos are part of the story. No access to real messages or user files is needed.
+## A few minutes of play
 
-## Current stories
+Jules asks, “did you keep the blurry one?” The player types “yeah, why?” Jules starts typing, stops and sends “it’s fine.”
 
-These are the first three playable scenarios. Names, dialogue and artwork can change during playtesting. This section contains spoilers.
+The player drags Messages to the left, opens Pictures on the right and scrolls through five summers of photo-booth strips. Every year there’s one picture of the two of them sharing a cardboard crown. This year every sharp photo is a group shot.
 
-| Night                 | What went wrong                   | Connection to uncover                                           | What matters to Mira                                        |
-| --------------------- | --------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------- |
-| 01 · After the encore | You missed her first performance. | Yesterday's promise and the scarf on the chair in Files         | She counted on seeing a familiar face when she was nervous. |
-| 02 · On repeat        | You shared a private recording.   | The request in Messages and the comment about her laugh on Loop | She trusted you with an imperfect version of herself.       |
-| 03 · In the margins   | A poster lost her art credit.     | The public caption on Loop and the uncropped original in Files  | She wanted her mum to see her first published credit.       |
+A mutual friend remembers Jules asking everyone to step out of the booth for a moment. The player types “I thought you hated that picture. Was it the only one we got together?” Jules can now respond to what the player understood. The player could also have reached that conversation by asking Jules what made this particular picture worth keeping.
 
-Saving the matching pair reveals the connection in Notes. Discussing both before apologizing unlocks more specific wording. A win after discussing both includes a follow-up from Mira. Players can reach either ending without finding every clue.
+## Messages and AI friends
 
-## Conversation rules
+Messages opens first and remains the heart of the game. Players decide where to look, whom to believe, what to share and when to return to the main conversation.
 
-| Action                             | Effect                                                                                                         |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Read, inspect, save or switch apps | No change to Mira’s willingness to talk.                                                                       |
-| Mention a saved clue               | Mira can react to that particular memory. The game records the source as discussed.                            |
-| Listen                             | Make space for Mira to talk. This can happen before or after discussing a clue.                                |
-| Repair                             | Take responsibility once a clue is part of the conversation. An attached clue counts on the same turn.         |
-| Ask                                | Invite a response or a hint. The player can still look around.                                                 |
-| Pressure                           | The first push breaks the listening step and gives the player a chance to recover. A second push ends the run. |
+### Type as yourself
 
-**Win.** Once the player has listened and taken responsibility for a specific incident, Mira explains the hurt in her own words. The conversation can end with a problem still to solve.
+- Start with the main chat focused. Type original messages, paste text, use emoji, send short bursts, or write several lines. **Enter** sends. **Shift + Enter** adds a line. Confirming a character in an input method leaves the draft unsent.
+- Keep a separate draft and scroll position in every chat. Search old messages, jump to a date, quote an earlier line or preview a photo before sending. Switching apps never sends a draft.
+- Accept slang, typos, jokes, indirect questions, wrong guesses and changes of subject. The friend can ask for clarification, change tone, deflect or volunteer a detail. There are no required phrases or reply buttons.
+- Handle consecutive messages in order. A late answer belongs to the thread where it started. Notify the player without taking keyboard focus away from their current window.
 
-**Loss.** After the second instance of pressure, Mira says goodnight and leaves. The status changes to Offline. Taking time to read, switching apps or closing the page never counts as pressure.
+### Give each friend a point of view
 
-Endings stop further replies. A run is kept in memory. Reloading the page, restarting or changing nights clears it.
+For each contact, establish how they normally text, what they witnessed, what they heard secondhand and what they would keep private. Let the player see ordinary older exchanges so a small change in behaviour is meaningful.
 
-## How Gemini fits
+| Contact in the photo-booth story | What they can tell the player                             | Where their knowledge ends                          |
+| -------------------------------- | --------------------------------------------------------- | --------------------------------------------------- |
+| Jules, the upset friend          | Why the blurry photograph matters, when ready             | What other people have said privately to the player |
+| Ren, who was at the pier         | Who stepped into the booth and who asked for another turn | What Jules intended to do with the print            |
+| Bea, who saw the post            | Which picture went public and who commented               | What happened off camera                            |
 
-- The server gives Gemini the opening, a writing hint, the latest player line, up to five recent exchanges, prior pressure and facts already brought into the conversation. It leaves out unmentioned clues and the written ending.
-- Gemini writes Mira’s next short message in character. For a custom line it also proposes one of four tones. Written options have fixed tones, so their outcomes remain reproducible.
-- The local game applies the rules above. It owns clue discovery, the outcome and final lines. Generated text is displayed as plain chat content.
-- With a blank key, the full written game works locally. When generation fails, written choices use a matching authored response. A failed custom turn leaves the draft intact without changing the story.
-- The first release targets a local single player. A hosted version needs an authenticated server endpoint, per-player limits and a cost budget before enabling Gemini for public traffic.
+A friend can be honestly mistaken. A public post, a forwarded photo or something the player explicitly tells them can change what they know. They cannot see open folders, private conversations with other friends, unsent drafts or Notes. A rumour stays a rumour until the story supports it.
 
-## Acceptance criteria
+### Let the conversation breathe
 
-- [x] Each night supports a complete route from a clue to either ending with written choices.
-- [x] All three clue sources can be explored and saved. Notes distinguishes saved and discussed clues.
-- [x] Players can return from earlier messages to the same decision.
-- [x] A pending reply prevents duplicate sends. Replay and switching nights reset the run.
-- [x] Desktop and phone layouts support keyboard or touch interaction, named controls, visible focus, speaker labels and text alternatives for clues.
-- [x] Simulated Gemini outcomes include valid replies, failed calls and invalid model output.
-- [ ] Playtest live Gemini responses across the three nights with an owner-supplied key. Check whether indirect apologies, sarcasm and pauses read naturally.
-- [ ] Observe a first-time player. Can they explain why the clue mattered and describe a different way the conversation could have gone?
+- Respond to what the player means in context. “I’ll fix it” can be reassuring after a missed credit or alarming if the friend fears public attention.
+- Let players recover from a bad guess by listening, correcting themselves or respecting a boundary. An ambiguous line should invite clarification. Repeatedly ignoring a clear request to stop can make the friend leave.
+- Recognize insight even when the player never opened the relevant file. A thoughtful question can work. A correct accusation can still hurt. Avoid a visible score, a fixed apology sequence or a required number of clues.
+- Only the central friend’s disclosure or departure ends the run. Closing a window, another friend going offline, a pause or a connection failure has no effect on the outcome.
 
-See [the feature and story ideas](IDEAS.md) for future experiments.
+## A fresh situation every New Game
+
+Use Gemini to create a coherent history for the entire desktop before the first message. Give the player several plausible ways to uncover it. Every photo-based lead must match something visible in the actual image. If the story depends on a date, a face or a reflection that the image lacks, change the lead or the picture before play begins.
+
+1. **Choose the relationship and ordinary routine.** Two childhood friends take a picture every summer. Two bandmates always listen to the first mix together. Establish that rhythm in old chats and files.
+2. **Choose what changed.** Vary the incident, who was involved, what the upset friend thinks happened, and what they need now. Sometimes the player made a mistake. Sometimes nobody did.
+3. **Give each person a view of the event.** Decide who was present, what was public, who misunderstood something and why the friend is reluctant to explain.
+4. **Populate the desktop.** Make photos, file dates, conversations, comments and captions agree with the event. Include everyday pictures and unrelated chatter. Any apparent contradiction should have a discoverable explanation.
+5. **Check variety and fairness.** Each new run must change a meaningful part of the situation and the conversation it calls for. Avoid recently used combinations. Swapping names or colours alone does not count. Check that there are multiple leads, including a way forward through conversation alone.
+
+Keep the underlying events stable throughout the run. Friends can revise what they believe as they learn more. **Continue** should preserve the same situation, contacts, files and conversations. **New Game** creates a fresh world. Offer **Replay this situation** separately for players who want to try different words.
+
+## Explore the desktop
+
+### Files and Photos
+
+- Browse a folder tree with Pictures, Downloads, Screenshots and shared albums. Support back, forward, up, recent files, search, list and thumbnail views, sorting and file properties.
+- Open multiple folders and pictures independently. Zoom, pan, rotate, browse adjacent frames and compare a posted crop with the original. Distinguish the time a picture was taken from the time someone uploaded it.
+- Let details carry the story. A reflection shows who stayed behind. A contact sheet shows who kept a seat empty. A screenshot preserves the caption someone edited. Provide equivalent text descriptions of visible details without revealing conclusions.
+- Support ordinary file actions within the fictional desktop, including selecting, copying, moving, renaming, deleting and restoring from the recycle bin. Dragging a picture into Messages creates an attachment preview the player can cancel.
+- Players can discuss anything they notice. Reading a file never announces a discovery to the cast. Important information should remain recoverable if a file is moved or deleted.
+
+### Loop
+
+Browse profiles, posts, comments, tags and shared pictures. Compare a public version of an event with the private conversation around it. Dates, audience settings and edits can matter as much as the image. Friends only learn about actions visible to them.
+
+### Notes
+
+Open a blank plain-text document with a cursor. Type anything, select, cut, copy, paste, undo, redo, find, replace and toggle word wrap. Create, open, save and rename text files in the fictional file system. Ask whether to save, discard or cancel when closing an unsaved document.
+
+Notes is private and optional. It never fills itself in, labels a clue, judges a theory or unlocks a reply. Only text the player deliberately shares in a sent message enters that conversation. Leaving Notes blank throughout a game is a valid way to play.
+
+### Window behaviour
+
+| Operation                | Expected behaviour                                                                                                                                                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Launch and switch        | Open apps from desktop icons, an app menu or pinned taskbar shortcuts. Click a window to bring it forward or switch through taskbar previews. Only the focused window receives typing and editing commands.                         |
+| Arrange                  | Drag title bars, resize from edges or corners, overlap windows, snap left or right, tile windows in quarters and adjust the divider between snapped windows. Any two apps can sit together.                                         |
+| Manage                   | Minimize to the taskbar, maximize, restore the last size and position, close, reopen and show the desktop. Double-click a title bar to toggle maximize. Offer a right-click window menu and keyboard access to the same operations. |
+| Work across displays     | Keep a chat on one screen and photos on another. Where supported, let the player pop an app into a separate window and move it to another monitor. Both views share one game. Bring windows back if a display disappears.           |
+| Stay in the conversation | Closing Messages removes its window. Replies collect as unread messages. Reopening restores threads and drafts. Closing a second window leaves the game running.                                                                    |
+| Use a small screen       | Provide a full-window app switcher, touch-friendly controls and side-by-side views when space permits. Preserve the same information and choices.                                                                                   |
+
+All apps, contacts and files belong to the fictional desktop. The game needs no access to the player’s computer, real photos or social accounts.
+
+## What to test before calling the design ready
+
+- [ ] Start two games in a row. Identify a meaningful change in the problem, evidence and useful conversation. Continue one and confirm its history stays consistent.
+- [ ] Approach the same situation through pictures, a supporting friend, or a direct talk with the upset friend. All three approaches should be viable.
+- [ ] Ask two contacts about the same event. Each knows only their part. Put a made-up fact in Notes and confirm nobody reacts to it.
+- [ ] Type while another friend replies. Switch windows, close Messages, reopen it and check the active draft, unread messages and focus.
+- [ ] Arrange Files and Photos together, move Messages to a second display if available, then restore everything on one screen without losing progress.
+- [ ] Reach a win without collecting clues or using Notes. Recover from one misunderstanding. In a separate run, cross a stated boundary and see the friend leave.
+- [ ] Simulate a failed AI reply. Preserve the draft and situation, offer retry and prevent accidental duplicate sends.
+
+Additional possibilities are collected in [IDEAS.md](IDEAS.md).

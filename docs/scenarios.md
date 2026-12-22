@@ -1,0 +1,84 @@
+# It's Fine · A story you can play on paper
+
+Use this to test the design before building it. One person plays all three friends and secretly chooses a version below. Another plays the person at the desktop and can type or say anything. Share only the opening and the items the player asks to see.
+
+## The last strip
+
+It’s 11:18 pm. You spent the afternoon at the pier with some friends. Your desktop wallpaper shows two people in a photo booth, each wearing half of a ridiculous cardboard crown.
+
+> **Jules**  did you keep the blurry one?
+>
+> **You**  i think so. i put the good ones on loop
+>
+> **Jules**  oh
+>
+> **Jules**  it’s fine
+
+The player can reply immediately, look through the laptop, ask another friend about the day or do several of these at once. Let them lead. If they ask what’s in the pictures, describe what’s visible and leave the interpretation to them.
+
+### Version A · The fifth year
+
+- **Pictures.** Four folders from past summers each contain a strip of two people sharing a paper crown. This year’s sharp photos are all group shots. In the blurry strip just the two of you are laughing as the crown falls.
+- **Messages.** Last July, Jules wrote “same booth every year even when we're eighty.” You answered with a crown.
+- **Loop.** Your caption reads “finally a decent one of everyone.” Jules liked the post.
+- **What Jules wants.** To find out whether the two of you still have something that’s yours. Jules is fond of the group too.
+- **A way in.** “Is that the only one we took with just us this year?”
+- **If Jules opens up.** “yeah. i kept trying to get you alone for like thirty seconds. i felt stupid asking in front of everyone.”
+
+### Version B · The reflection
+
+- **Pictures.** The sharp strip shows a reflection of Jules holding hands with someone under the booth curtain. In the blurry strip, only the crown is clear.
+- **Messages.** A week ago Jules said “i want to tell my brother myself.” The conversation moved on before you asked about posting pictures.
+- **Loop.** The photo is public. A cousin has commented “wait, is that who i think it is?”
+- **What Jules wants.** A chance to choose who knows. A public apology that repeats the detail would make things worse.
+- **A way in.** “I just noticed the reflection. Want me to take that post down quietly?”
+- **If Jules opens up.** “please. i’d finally worked out how to tell him and now i’m scared he’ll hear it from my cousin.”
+
+### Version C · Closing time
+
+- **Pictures.** At the far right of the blurry frame, an older man in a red work shirt waves through the booth window. He’s gone in the later frames. A photo from ten years ago shows him teaching Jules how to load the paper.
+- **Loop.** A local account posted a farewell to the pier’s long-serving booth attendant. Today was his last shift.
+- **Messages.** Jules once wrote “grandad’s always on the wrong side of the camera.” There was no argument today.
+- **What Jules wants.** Someone to sit with the sadness of an ordinary routine ending. The player did nothing wrong.
+- **A way in.** “Hang on, is that your grandad waving in the corner?”
+- **If Jules opens up.** “he used to sneak us an extra strip. i only just realised today was the last time he’d do that.”
+
+## Ask the other friends
+
+Ren was at the pier and sends short, excited bursts. Bea was at home and tends to check her facts before replying. Both can receive messages in any order. Try asking each of them “did something happen at the booth?”
+
+| Version | Ren                                                                                   | Bea                                                                                           |
+| ------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| A       | “oh!! jules kept asking if we'd go get chips. thought we were blocking the flash lol” | “I only saw the group pictures. Don’t you two usually do that crown thing?”                   |
+| B       | “we were queuing outside. jules asked which ones you were putting up tho”             | “Your post is public. I saw a comment from someone with Jules’s surname. Want me to find it?” |
+| C       | “the guy in red gave us two strips for one coin!! jules stayed back to talk to him”   | “I wasn’t there. The pier account just posted an old photo of the booth, though.”             |
+
+Keep each chat private. If the player tells Ren “Bea says you were blocking the flash,” Ren can react to that claim. Bea’s actual words stay the same. If the player forwards a picture to Bea, she can now discuss details visible in that picture. Neither contact can decide how Jules feels.
+
+## Let the conversation change course
+
+These exchanges illustrate different ways the friend can respond. The lines are examples for a playtest. The player supplies every new message.
+
+| If the player types…                                            | What the friend might say                                                                  | What to listen for next                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| “wait are you mad at the others?”                               | In A, “no i like them. i just miss when it was us sometimes”                               | Can the player let go of the first theory?           |
+| “I can put all of them in the group chat if that helps”         | In B, “please don’t send them anywhere else”                                               | Does the player respect a clear boundary?            |
+| “I’ll get the blurry one printed for you”                       | In A, “can we each have one?” In C, “can you leave the edges on? especially the right one” | Does the player notice what matters about the frame? |
+| “I’m sorry. I keep guessing. Want to tell me what I’m missing?” | In any version, Jules can correct the misunderstanding and share a little more.            | Can the friendship recover from a wrong guess?       |
+
+If Jules says “please stop asking” and the player keeps demanding an answer, Jules can end the conversation. If the player respects the boundary, give them room to check in again. Looking around the desktop costs nothing. The player can win without opening a single file if the conversation gets there naturally.
+
+## Six other situations for New Game
+
+| Opening from the friend        | Something to notice                                                                                   | A second possibility worth checking                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| “did the cake make it there?”  | The cake photo has candle holes but no candles. A second photo shows a laptop facing an empty chair.  | Someone blew them out early, or the group forgot to start the video call for the one person abroad. |
+| “glad you liked the song”      | A rehearsal video shows two microphones. The shared release has one voice.                            | The missing singer asked to be left off the track, but wanted a songwriting credit.                 |
+| “no worries i got home”        | A photo of the last bus shows a diversion notice. A saved map shows the route the player recommended. | The trip was fine. The friend was hurt that nobody checked whether they arrived.                    |
+| “you can have my old desk”     | Every moving-day photo includes a tiny plant in a chipped mug. It’s missing from the packed boxes.    | The plant is safe. The friend was trying to ask whether you’d visit after the move.                 |
+| “nice jacket lol”              | A pin on a borrowed jacket appears in an old photo beside a handwritten dedication.                   | The jacket was a gift. The pin was supposed to come back.                                           |
+| “hope the interview went well” | Two copies of a portfolio show the same sketches. A group chat mentions an application deadline.      | The friend recommended you for the job and hoped you’d tell them the news first.                    |
+
+## What to learn from the playtest
+
+Ask the player which detail changed their mind, what they believed before seeing it, and what they chose to say afterward. Try the same opening with a second hidden cause. If the same stock apology reliably wins or a missing click blocks a thoughtful conversation, revise the story rules.
