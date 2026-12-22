@@ -4,6 +4,8 @@ Mira keeps saying “it’s fine.” Type to her, ask Pippin, June or Sol what t
 
 This playable build has four prepared nights. All four work locally, including free typing and both endings. You can also try story variations, Social Battery, voice calls on supported browsers and optional [cloud saves](docs/cloud.md).
 
+[Watch the 90-second gameplay demo](docs/its-fine-demo.mp4). It shows the winning ending of “One more frame.”
+
 ![Mira’s chat beside a Loop post from The Lantern on the game's pixel-art desktop](docs/desktop.png)
 
 ## Run locally
