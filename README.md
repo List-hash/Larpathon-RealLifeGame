@@ -2,20 +2,21 @@
 
 Mira keeps saying “it’s fine.” Type to her, ask Pippin what they saw, or explore a fictional ’90s desktop. You win when Mira opens up and lose if she leaves the conversation.
 
-This playable build has three prepared nights. All three work locally, including free typing and both endings. The [design draft](PRD.md) also covers future work such as voice calls, generated situations, Social Battery and cloud saves.
+This playable build has three prepared nights. All three work locally, including free typing and both endings. You can also try story variations, Social Battery, voice calls on supported browsers and optional [cloud saves](docs/cloud.md).
 
 ![Mira’s chat beside a Loop post from The Lantern on the game's pixel-art desktop](docs/desktop.png)
 
 ## Run locally
 
-Use Node.js 24 and npm. Run these commands from the repository root.
+Use Node.js 24 and npm. Run `npm ci` from the repository root once after cloning. Start the game from the same folder.
 
 ```sh
-npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite and select **Start game**. All three nights work with the key left blank.
+Open the local URL printed in the terminal and select **Start game**. Try typing “What happened?” and press Enter. You can play without an account, an API key or a `.env` file.
+
+Leave the server terminal open. Running `npm run dev` again prints the existing game URL. To restart, press Ctrl+C in the original terminal and run the command again. On Node.js 24, a SQLite experimental warning can appear during startup. You can play once the local URL appears.
 
 ## Play
 
@@ -40,19 +41,14 @@ Choose **Continue** to load or delete a save. Loading a manual checkpoint starts
 
 Saves use local storage for the current browser profile and site address. People who share that profile can open the saves. Clearing site data removes them. Keep the same host and port when returning.
 
-## Enable Gemini
+## Test optional features
 
-1. Get a key from [Google AI Studio](https://aistudio.google.com/api-keys). See [Google’s API key guide](https://ai.google.dev/gemini-api/docs/api-key) for setup.
-2. Open the local `.env` in the repository root. For a new clone, copy [.env.example](.env.example) to `.env` first. Put your key after `GEMINI_API_KEY=`. Keep the file private and leave the variable name without a `VITE_` prefix.
-3. Restart `npm run dev`. Open **Start → Settings** and check **Use Gemini for Mira’s replies**. The setting appears if the local server has a key. Each page load starts in local mode. Pippin always responds locally.
+The development and preview servers run the local story engine at `/api/play`. The current game does not call Gemini. Changes to `GEMINI_API_KEY` and `GEMINI_MODEL` have no effect on play.
 
-The default model is [Gemini Helium](https://ai.google.dev/gemini-api/docs/models/gemini-helium). To use a different compatible model, set `GEMINI_MODEL` and restart. The integration uses the Google GenAI SDK, [structured outputs](https://ai.google.dev/gemini-api/docs/structured-output) and [stateless interactions](https://ai.google.dev/gemini-api/docs/interactions-overview) with `store: false`.
-
-When you opt in, sending a batch to Mira can incur a charge. The server sends the story opening, a hint, the current message, up to five consecutive recent live exchanges, relevant story facts and whether Mira has asked you to stop. Keep the conversation fictional. The game excludes unsent drafts, Notes, other chats and earlier local messages from the request.
-
-If the service fails, Mira answers the sent messages locally and the game pauses live replies. Your new draft stays in the editor. To try live replies again, re-enable them in Settings. Automated tests use mock responses.
-
-**Hosting.** The local `/api/gemini` endpoint runs with Vite dev and preview on the same machine. A static copy of `dist/` supports the written game only. For a public Gemini deployment, provide a separate authenticated server route with per-player limits and a usage budget. Keep the key on that server.
+- Choose **New variation** on the title screen to try a different version of a prepared night for 10 energy.
+- Open **Social Battery** in the taskbar and select **Use live replies for both friends**. Each reply costs 5 energy. Regular chat remains free at zero energy.
+- In **Messages**, select the phone button to try a call. Calls require microphone access and on-device English speech recognition and synthesis. Five seconds of speech costs 1 energy. If local speech is unavailable, keep playing by text.
+- To test saving across devices, follow the [Supabase setup guide](docs/cloud.md). Guest saves work without setup.
 
 ## Verify changes
 
@@ -64,15 +60,15 @@ npm run check
 npm test
 ```
 
-| Command           | Purpose                                                    |
-| ----------------- | ---------------------------------------------------------- |
-| `npm run dev`     | Start the development server with live updates             |
-| `npm run format`  | Format source files with Biome                             |
-| `npm run lint`    | Check formatting and lint rules                            |
-| `npm run build`   | Type-check the project and build static files in `dist/`   |
-| `npm run check`   | Run lint and build together                                |
-| `npm test`        | Run the browser, story and Gemini tests without a live key |
-| `npm run preview` | Serve the production build locally after building          |
+| Command           | Purpose                                                  |
+| ----------------- | -------------------------------------------------------- |
+| `npm run dev`     | Start the development server with live updates           |
+| `npm run format`  | Format source files with Biome                           |
+| `npm run lint`    | Check formatting and lint rules                          |
+| `npm run build`   | Type-check the project and build static files in `dist/` |
+| `npm run check`   | Run lint and build together                              |
+| `npm test`        | Run browser, story and server tests without credentials  |
+| `npm run preview` | Serve the production build locally after building        |
 
 ## Project layout
 
@@ -84,6 +80,6 @@ npm test
 - [src/desktop.tsx](src/desktop.tsx), [src/chat.tsx](src/chat.tsx) and [src/apps.tsx](src/apps.tsx) render the game.
 - [src/windows.tsx](src/windows.tsx) manages the workspace and [src/saves.ts](src/saves.ts) validates and stores local checkpoints.
 - [public/art/](public/art/) holds the app icons, pictures and character portraits. See the [artwork notes](docs/artwork.md) for the original image prompts.
-- [server/](server/) contains the local API and Gemini integration. [tests/](tests/) contains the automated checks.
+- [server/](server/) contains the local story API and Social Battery logic. [tests/](tests/) contains the automated checks.
 
 The title uses [Jersey 10](https://fonts.google.com/specimen/Jersey+10) bundled locally through Fontsource.

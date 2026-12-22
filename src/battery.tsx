@@ -56,10 +56,11 @@ export function BatteryPanel({
   return (
     <>
       <div class="energy-total">
+        {/* A string makes Preact set the attribute even at the meter's default 0. */}
         <meter
           min={0}
           max={100}
-          value={energy}
+          value={String(energy)}
           low={21}
           high={100}
           optimum={100}

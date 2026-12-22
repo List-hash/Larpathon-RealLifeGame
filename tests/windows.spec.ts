@@ -158,6 +158,7 @@ test("an app can move to a separate window and return without losing its draft",
   const opened = page.waitForEvent("popup");
   await button(page, "Move to new window").click();
   const popup = await opened;
+  await expect(button(page, "Snap left")).toBeHidden();
   await expect(popup.getByLabel("Your reply")).toHaveValue("Before the move");
   await popup.getByLabel("Your reply").fill("Now on a second display");
   await popup.close();

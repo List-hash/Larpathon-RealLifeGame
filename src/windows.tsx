@@ -48,7 +48,7 @@ type Props = {
     | ComponentChildren
     | ((open: (app: AppId) => void) => ComponentChildren);
   tray: ComponentChildren;
-  previews?: Partial<Record<AppId,string>>;
+  previews?: Partial<Record<AppId, string>>;
   unread?: number;
   initial?: Layout;
   launchApp?: AppId;
@@ -435,10 +435,11 @@ export function WindowManager({
                 <button
                   type="button"
                   class="menu-detach"
-                  popovertarget={menuId}
-                  onClick={(e) =>
-                    popouts.move(app, e.currentTarget.closest("section"))
-                  }
+                  onClick={(e) => {
+                    // Moving the app removes this button before native dismissal.
+                    document.getElementById(menuId)?.hidePopover();
+                    popouts.move(app, e.currentTarget.closest("section"));
+                  }}
                 >
                   Move to new window
                 </button>
