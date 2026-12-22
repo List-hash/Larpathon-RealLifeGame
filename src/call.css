@@ -1,0 +1,78 @@
+.call-dialog .bar {
+  display: flex;
+  gap: 8px;
+  padding: 4px 7px;
+  color: white;
+  font-weight: bold;
+}
+.call-dialog .dialog-actions {
+  flex-wrap: wrap;
+}
+.voice-bar {
+  position: fixed;
+  z-index: 10000;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100vw - 12px);
+  padding: 7px;
+  font-size: 14px;
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  box-shadow:
+    var(--rise),
+    3px 4px #31254c47;
+}
+.call-state {
+  padding-inline: 4px;
+  text-align: center;
+}
+.call-state span {
+  display: block;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.call-state [data-low="true"] {
+  color: #9a134d;
+  font-weight: bold;
+}
+.voice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+}
+.voice-bar button {
+  min-height: 40px;
+  min-width: 40px;
+  padding-inline: 8px;
+}
+.voice-bar .end-call {
+  background: #ad2254;
+  color: white;
+}
+.voice-bar .end-call:focus-visible {
+  outline-color: white;
+}
+.call-caption {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  max-width: 100%;
+  background: var(--ink);
+  color: white;
+  padding: 6px 10px;
+}
+@media (max-width: 600px) {
+  .voice-bar {
+    bottom: 52px;
+  }
+  .call-state span {
+    display: inline;
+  }
+}

@@ -148,3 +148,27 @@ test.describe("compact windows", () => {
     ).toBe(360);
   });
 });
+
+test("an app can move to a separate window and return without losing its draft", async ({
+  page,
+}) => {
+  const draft = page.getByLabel("Your reply");
+  await draft.fill("Before the move");
+  await button(page, "Messages window menu").click();
+  const opened = page.waitForEvent("popup");
+  await button(page, "Move to new window").click();
+  const popup = await opened;
+  await expect(popup.getByLabel("Your reply")).toHaveValue("Before the move");
+  await popup.getByLabel("Your reply").fill("Now on a second display");
+  await popup.close();
+  await expect(draft).toHaveValue("Now on a second display");
+  await button(page, "Messages window menu").click();
+  const reopened = page.waitForEvent("popup");
+  await button(page, "Move to new window").click();
+  const second = await reopened;
+  await second.getByLabel("Your reply").fill("What happened?");
+  await second.getByLabel("Your reply").press("Enter");
+  await button(page, "Bring back Messages").click();
+  await expect(page.getByRole("log")).toContainText("do you remember");
+  expect(second.isClosed()).toBeTruthy();
+});

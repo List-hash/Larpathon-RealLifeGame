@@ -79,8 +79,19 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
-.window-menu :is(small, .menu-maximize) {
+.window-menu :is(small, .menu-maximize, .menu-detach) {
   grid-column: 1 / -1;
+}
+.detached-app > .window {
+  inset: 0;
+}
+.outside {
+  margin: auto;
+  text-align: center;
+  padding: 12px;
+}
+.outside button {
+  margin: 6px;
 }
 .taskbar {
   height: 46px;

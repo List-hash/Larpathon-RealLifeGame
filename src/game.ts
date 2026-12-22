@@ -9,7 +9,7 @@ export const tones = [
 ] as const;
 export type Tone = (typeof tones)[number];
 export type Move = { line: string; tone: Tone; topic?: Topic };
-export type Turn = Move & { reply: string; live: boolean };
+export type Turn = Move & { reply: string; live: boolean; promised?: boolean };
 export type Outcome = "open" | "left" | "talking";
 export type Reply = { tone: Tone; reply: string };
 
@@ -122,6 +122,12 @@ export function respond(
     reply = "i asked you to stop. i’m leaving this chat. goodnight.";
   else if (move.tone === "pressure")
     reply = "please don’t push me. i’ll go if you keep doing that.";
+  else if (
+    turns.some((t) => t.promised) &&
+    /\b(promise|agreed|remember|our call)\b/.test(words(line))
+  )
+    reply =
+      "i remember what you promised. i’m counting on you to follow through.";
   else if (generated) reply = generated.reply;
   else if (move.tone === "unclear") {
     if (/^(hi|hey|hello|yo)\b/.test(words(line))) reply = "hey. still here.";

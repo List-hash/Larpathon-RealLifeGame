@@ -1,17 +1,33 @@
 import { defineConfig, loadEnv } from "vite";
-import { chatApi } from "./server/api.ts";
+import { playApi } from "./server/api.ts";
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "GEMINI_");
+  const env = loadEnv(mode, process.cwd(), ["GAME_", "SUPABASE_"]);
   return {
+    server: {
+      fs: {
+        deny: [
+          ".env",
+          ".env.*",
+          "*.{crt,pem}",
+          "**/.git/**",
+          "**/.its-fine/**",
+        ],
+      },
+      watch: { ignored: ["**/.its-fine/**"] },
+    },
     plugins: [
       {
-        name: "its-fine-local-chat",
+        name: "its-fine-game",
         configureServer(server) {
-          server.middlewares.use(chatApi(env));
+          const api = playApi(env);
+          server.middlewares.use(api.handler);
+          server.httpServer?.once("close", api.close);
         },
         configurePreviewServer(server) {
-          server.middlewares.use(chatApi(env));
+          const api = playApi(env);
+          server.middlewares.use(api.handler);
+          server.httpServer.once("close", api.close);
         },
       },
     ],

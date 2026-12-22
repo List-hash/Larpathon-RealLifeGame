@@ -1,0 +1,99 @@
+.contact .call-friend {
+  margin-left: auto;
+  padding: 9px;
+}
+.contact .call-friend + .history {
+  margin-left: 0;
+}
+.contacts .toggle-search {
+  min-width: 36px;
+  margin-left: auto;
+  padding: 8px;
+}
+.chat-find,
+.attachment,
+.photo-picker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-block: 4px;
+}
+.chat-find input {
+  flex: 1;
+}
+.chat-find select {
+  max-width: 44%;
+  padding: 5px;
+}
+.chat-find button,
+.quote {
+  padding: 6px;
+}
+.quote {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.attach {
+  padding: 5px 9px;
+}
+.attachment .photo,
+.photo-picker .photo {
+  width: 68px;
+  max-width: 100%;
+  display: block;
+}
+.attachment span {
+  overflow-wrap: anywhere;
+}
+.attachment button {
+  margin-left: auto;
+}
+.photo-picker button {
+  width: 25%;
+  padding: 5px;
+}
+.sent-photo .photo {
+  display: block;
+  width: min(210px, 100%);
+}
+@container (width < 380px) {
+  .contact .portrait {
+    width: 54px;
+  }
+  .contact .call-friend {
+    padding: 8px;
+  }
+  .contact .history svg {
+    display: none;
+  }
+  .contact h2 {
+    font-size: 31px;
+  }
+  .contacts button {
+    min-width: 0;
+  }
+  .draft .attach {
+    padding: 4px 6px;
+  }
+}
+@container (height < 355px) {
+  .contact .portrait {
+    width: 38px;
+  }
+  .contact h2 {
+    font-size: 24px;
+  }
+  .contact .call-friend {
+    padding: 6px;
+  }
+  .contact .history {
+    padding: 5px;
+  }
+  .messages .composer:has(.attachment, .photo-picker) {
+    max-height: none;
+  }
+  .attachment .photo,
+  .photo-picker .photo {
+    width: 42px;
+  }
+}

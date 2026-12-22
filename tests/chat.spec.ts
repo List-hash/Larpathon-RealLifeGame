@@ -18,11 +18,11 @@ async function send(page: Page, text: string) {
   await draft.press("Enter");
 }
 
-async function enableGemini(page: Page) {
+async function enableLive(page: Page) {
   await button(page, "Settings").click();
-  await page.getByRole("checkbox", { name: /Use Gemini/ }).check();
+  await page.getByRole("checkbox", { name: /Use live replies/ }).check();
   await button(page, "Close").click();
-  await expect(page.getByText(/Gemini receives your game chat/)).toBeVisible();
+  await expect(page.getByText(/5 energy per reply/)).toBeVisible();
 }
 
 test("composing, adding a line and reading earlier messages preserve a draft", async ({
@@ -75,7 +75,7 @@ test("a late reply stays in its own chat without stealing keyboard focus", async
   await expect(draft).toHaveValue("Mira’s unsent draft");
 });
 
-test("Gemini sees one ordered batch without local chat, other contacts, notes or drafts", async ({
+test("The story service sees one ordered batch without local chat, other contacts, notes or drafts", async ({
   page,
 }) => {
   const calls: ChatRequest[] = [];
@@ -84,9 +84,25 @@ test("Gemini sees one ordered batch without local chat, other contacts, notes or
   const waiting = new Promise<void>((resolve) => {
     finish = resolve;
   });
-  await page.route("**/api/gemini", async (route) => {
-    if (route.request().method() === "GET")
-      return route.fulfill({ json: { enabled: true } });
+  await page.route("**/api/play*", async (route) => {
+    if (route.request().url().includes("?result="))
+      return route.fulfill({ status: 404, json: {} });
+    if (
+      route.request().method() === "GET" ||
+      route.request().postDataJSON()?.action
+    )
+      return route.fulfill({
+        json: {
+          enabled: true,
+          battery: {
+            energy: 100,
+            available: true,
+            canGenerate: true,
+            canCall: true,
+            retryAt: null,
+          },
+        },
+      });
     calls.push(route.request().postDataJSON());
     if (calls.length === 1) await waiting;
     return route.fulfill({ json: { reply: response, tone: "ask" } });
@@ -101,11 +117,13 @@ test("Gemini sees one ordered batch without local chat, other contacts, notes or
   await send(page, "Local chat about the song");
   const log = page.getByRole("log");
   await expect(log).toContainText(story.memories.event.reaction);
-  await enableGemini(page);
+  await enableLive(page);
   for (const line of ["wait", "the lamp", "was that my seat?"])
     await send(page, line);
   await expect.poll(() => calls.length).toBe(1);
   expect(calls[0]).toEqual({
+    id: expect.any(String),
+    contact: "mira",
     night: story.id,
     previous: [],
     mentioned: [],
@@ -132,14 +150,30 @@ test("a failed live reply resolves once locally, keeps the new draft and pauses 
   page,
 }) => {
   let calls = 0;
-  await page.route("**/api/gemini", async (route) => {
-    if (route.request().method() === "GET")
-      return route.fulfill({ json: { enabled: true } });
+  await page.route("**/api/play*", async (route) => {
+    if (route.request().url().includes("?result="))
+      return route.fulfill({ status: 404, json: {} });
+    if (
+      route.request().method() === "GET" ||
+      route.request().postDataJSON()?.action
+    )
+      return route.fulfill({
+        json: {
+          enabled: true,
+          battery: {
+            energy: 100,
+            available: true,
+            canGenerate: true,
+            canCall: true,
+            retryAt: null,
+          },
+        },
+      });
     calls++;
     return route.fulfill({ status: 429 });
   });
   await begin(page);
-  await enableGemini(page);
+  await enableLive(page);
   const draft = page.getByLabel("Your reply");
   await send(page, "What happened?");
   await draft.fill("I’m here to listen.");
@@ -155,14 +189,30 @@ test("restoring a pending message answers locally once without restarting the re
   page,
 }) => {
   let calls = 0;
-  await page.route("**/api/gemini", async (route) => {
-    if (route.request().method() === "GET")
-      return route.fulfill({ json: { enabled: true } });
+  await page.route("**/api/play*", async (route) => {
+    if (route.request().url().includes("?result="))
+      return route.fulfill({ status: 404, json: {} });
+    if (
+      route.request().method() === "GET" ||
+      route.request().postDataJSON()?.action
+    )
+      return route.fulfill({
+        json: {
+          enabled: true,
+          battery: {
+            energy: 100,
+            available: true,
+            canGenerate: true,
+            canCall: true,
+            retryAt: null,
+          },
+        },
+      });
     calls++;
     return route.fulfill({ json: { reply: "unexpected", tone: "ask" } });
   });
   await begin(page);
-  await enableGemini(page);
+  await enableLive(page);
   await send(page, "What happened?");
   await page.getByLabel("Your reply").fill("My draft");
   await page.reload();
@@ -173,4 +223,31 @@ test("restoring a pending message answers locally once without restarting the re
   await expect(page.getByText(story.hint)).toHaveCount(1);
   await expect(page.getByLabel("Your reply")).toHaveValue("My draft");
   expect(calls).toBe(0);
+});
+
+test("search, jump to yesterday, quote and preview a photo without sending a draft", async ({
+  page,
+}) => {
+  await begin(page);
+  const draft = page.getByLabel("Your reply");
+  await draft.fill("Can we talk?");
+  await button(page, "Search chat").click();
+  await page.getByLabel("Jump to date").selectOption("old");
+  await page.getByLabel("Search messages").fill("scarf");
+  const log = page.getByRole("log");
+  await expect(log).toContainText(story.history[2]);
+  await expect(log).not.toContainText(story.history[1]);
+  await page.getByRole("button", { name: /Quote .*scarf/ }).click();
+  await expect(draft).toHaveValue(`Can we talk?\n“${story.history[2]}”\n`);
+  await expect(log).not.toContainText("scarf");
+  await button(page, "Attach photo").click();
+  await button(page, `Preview ${story.file.name}`).click();
+  await expect(page.locator(".attachment")).toContainText(story.file.name);
+  await button(page, "Pippin").click();
+  await expect(page.locator(".attachment")).toHaveCount(0);
+  await button(page, "Mira").click();
+  await expect(page.locator(".attachment")).toContainText(story.file.name);
+  await button(page, "Send reply").click();
+  await expect(log.getByAltText(story.file.alt)).toBeVisible();
+  await expect(page.locator(".attachment")).toHaveCount(0);
 });

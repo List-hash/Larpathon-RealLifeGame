@@ -1,0 +1,21 @@
+.account {
+  overflow-wrap: anywhere;
+}
+.account fieldset {
+  min-inline-size: 0;
+}
+.account label.account-input {
+  align-items: stretch;
+  flex-direction: column;
+  margin-bottom: 10px;
+}
+.account-input input {
+  min-width: 0;
+  padding: 7px;
+}
+.account-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 12px;
+}

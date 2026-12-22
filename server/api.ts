@@ -1,57 +1,188 @@
+import { randomInt, randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
 import type { Connect } from "vite";
-import { createWriter, requestSchema } from "./gemini.ts";
+import type { ServiceStatus } from "../src/energy.ts";
+import { BatteryBook, deliveryWindow, limits, tokens } from "./battery.ts";
+import { actionSchema, answer, identifier, variation } from "./scenes.ts";
 
-// This is a local single-player endpoint. A public host needs its own access controls.
-export function chatApi(
-  env: Record<string, string>,
-): Connect.NextHandleFunction {
-  const key = env.GEMINI_API_KEY?.trim();
-  const writer = key
-    ? createWriter(key, env.GEMINI_MODEL?.trim() || "gemini-helium")
-    : null;
-  let recent: number[] = [];
-  return async (req, res, next) => {
-    if (req.url !== "/api/gemini") return next();
+type Cloud = NonNullable<ServiceStatus["cloud"]>;
+
+export function publicCloud(env: Record<string, string>): Cloud | undefined {
+  const key = env.SUPABASE_ANON_KEY?.trim();
+  if (!key || !env.SUPABASE_URL) return;
+  try {
+    const url = new URL(env.SUPABASE_URL);
+    if (
+      url.protocol !== "https:" &&
+      !(
+        url.protocol === "http:" &&
+        ["localhost", "127.0.0.1"].includes(url.hostname)
+      )
+    )
+      return;
+    if (
+      url.username ||
+      url.password ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash
+    )
+      return;
+    if (!/^sb_publishable_[\w-]+$/.test(key)) {
+      // Allow legacy anonymous JWTs only. Never forward a privileged key.
+      const [, payload, signature, extra] = key.split(".");
+      if (
+        !payload ||
+        !signature ||
+        extra !== undefined ||
+        JSON.parse(Buffer.from(payload, "base64url").toString()).role !== "anon"
+      )
+        return;
+    }
+    return { url: url.origin, key };
+  } catch {
+    return;
+  }
+}
+
+async function identity(cloud: Cloud | undefined, authorization: string) {
+  if (!cloud || !/^Bearer [\w.-]+$/.test(authorization)) return;
+  const response = await fetch(`${cloud.url}/auth/v1/user`, {
+    headers: { apikey: cloud.key, authorization },
+    signal: AbortSignal.timeout(5_000),
+    redirect: "error",
+  });
+  if (!response.ok) return;
+  const user = await response.json();
+  if (typeof user?.id === "string" && user.id.length)
+    return `account:${user.id}`;
+}
+
+export function playApi(env: Record<string, string>) {
+  const cloud = publicCloud(env);
+  let book: BatteryBook | undefined;
+  function storage() {
+    if (!book) {
+      const inMemory = env.GAME_DB === ":memory:";
+      if (!inMemory) mkdirSync(".its-fine", { recursive: true });
+      book = new BatteryBook(
+        inMemory ? ":memory:" : ".its-fine/battery.sqlite",
+        limits(env),
+      );
+    }
+    return book;
+  }
+
+  // Temporary delivery receipts contain only the engine's response. After a
+  // restart or expiration, pending turns can still finish with free dialogue.
+  const ready = new Map<string, { until: number; result: object }>();
+  const rotations = new Map<string, number>();
+  const handler: Connect.NextHandleFunction = async (req, res, next) => {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    if (url.pathname !== "/api/play") return next();
     function send(code: number, data: object = {}) {
       res.writeHead(code, {
         "Content-Type": "application/json",
-        "Cache-Control": "no-store",
+        "Cache-Control": "private, no-store",
       });
       res.end(JSON.stringify(data));
     }
-
-    const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
-      req.socket.remoteAddress ?? "",
-    );
-    if (req.method === "GET") return send(200, { enabled: local && !!writer });
-    if (req.method !== "POST") return send(405);
-    const { origin, host } = req.headers;
-    if (!local || (origin !== `http://${host}` && origin !== `https://${host}`))
+    const { origin, host, authorization, cookie } = req.headers;
+    if (req.method !== "GET" && req.method !== "POST") return send(405);
+    if (
+      (origin || req.method === "POST") &&
+      origin !== `http://${host}` &&
+      origin !== `https://${host}`
+    )
       return send(403);
-    if (!writer) return send(503);
-    if (req.headers["content-type"]?.split(";")[0] !== "application/json")
-      return send(415);
-    let body = "";
-    try {
-      req.setEncoding("utf8");
-      for await (const chunk of req) {
-        body += chunk;
-        if (body.length > 8192) return send(413);
-      }
-      const parsed = requestSchema.safeParse(JSON.parse(body));
-      if (!parsed.success) return send(400);
-      const now = Date.now();
-      recent = recent.filter((time) => time > now - 60000);
-      if (recent.length >= 20) return send(429);
-      recent.push(now);
+    let body: unknown;
+    if (req.method === "POST") {
+      if (req.headers["content-type"]?.split(";")[0] !== "application/json")
+        return send(415);
+      let text = "";
       try {
-        return send(200, await writer(parsed.data));
+        req.setEncoding("utf8");
+        for await (const chunk of req) {
+          text += chunk;
+          if (text.length > 12_288) return send(413);
+        }
+        body = JSON.parse(text);
       } catch {
-        // Never forward provider errors or request details to the browser.
-        return send(502);
+        return send(400);
+      }
+    }
+    try {
+      const ledger = storage();
+      const existing = cookie?.match(
+        /(?:^|;\s*)its_fine=([a-f0-9-]{36})(?:;|$)/,
+      )?.[1];
+      const guest = existing ?? randomUUID();
+      let owner = `guest:${guest}`;
+      if (authorization) {
+        const account = await identity(cloud, authorization);
+        if (!account) return send(401);
+        if (existing) ledger.mergeGuest(owner, account);
+        owner = account;
+      } else if (!existing) {
+        res.setHeader(
+          "Set-Cookie",
+          `its_fine=${guest}; HttpOnly; Path=/api/play; SameSite=Strict; Max-Age=31536000`,
+        );
+      }
+      const reply = (code: number, result: object = {}) =>
+        send(code, { enabled: true, battery: ledger.status(owner), ...result });
+      const now = Date.now();
+      for (const [key, value] of ready)
+        if (value.until <= now) ready.delete(key);
+      if (req.method === "GET") {
+        const lookup = url.searchParams.get("result");
+        if (lookup === null) return reply(200, { cloud });
+        if (!identifier.safeParse(lookup).success) return send(400);
+        const found = ready.get(`${owner}:${lookup}`);
+        return found ? reply(200, found.result) : reply(404);
+      }
+      const parsed = actionSchema.safeParse(body);
+      if (!parsed.success) return send(400);
+      const request = parsed.data;
+      const { id } = request;
+      const key = `${owner}:${id}`;
+      if ("action" in request && request.action !== "generate") {
+        if (request.action === "voice") {
+          const state = ledger.reserve(owner, id, "voice", 64, request.session);
+          return reply(state === "started" || state === "paid" ? 200 : 429);
+        }
+        const settled = ledger.settle(owner, id, request.action);
+        if (settled && request.action === "cancel") ready.delete(key);
+        return reply(settled ? 200 : 409);
+      }
+
+      const cached = ready.get(key);
+      if (cached) return reply(200, cached.result);
+      const kind = "action" in request ? "generate" : "chat";
+      const input = kind === "generate" ? 512 : tokens(JSON.stringify(request));
+      const state = ledger.reserve(owner, id, kind, input);
+      if (state !== "started") return reply(state === "blocked" ? 429 : 409);
+      try {
+        let result: object;
+        if ("action" in request) {
+          const group = `${owner}:${request.night}`;
+          const index = rotations.get(group) ?? randomInt(3);
+          result = { variation: variation(request.night, index) };
+          rotations.set(group, index + 1);
+        } else result = answer(request);
+        ledger.finish(owner, id, tokens(JSON.stringify(result)));
+        ready.set(key, { until: now + deliveryWindow, result });
+        return reply(200, result);
+      } catch {
+        ledger.finish(owner, id, 0);
+        ledger.settle(owner, id, "cancel");
+        ready.delete(key);
+        return reply(503);
       }
     } catch {
-      return send(400);
+      // Fail closed. The client retains its last balance and local dialogue.
+      return send(503);
     }
   };
+  return { handler, close: () => book?.close() };
 }

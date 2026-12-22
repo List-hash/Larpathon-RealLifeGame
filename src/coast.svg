@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" shape-rendering="crispEdges">
+  <title>Last ferry from the pier</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#9177cc"/><stop offset=".7" stop-color="#f28c99"/><stop offset="1" stop-color="#ffce87"/>
+    </linearGradient>
+    <linearGradient id="bay" x2="0" y2="1">
+      <stop stop-color="#779bc6"/><stop offset="1" stop-color="#453674"/>
+    </linearGradient>
+    <path id="bird" fill="#4b3461" d="M0 0h4v2h4V0h4v1H9v2H7v2H5V3H3V1H0z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h160v48H0z"/>
+  <circle fill="#ffba8a" cx="53" cy="33" r="21"/>
+  <circle fill="#fff0ae" cx="53" cy="33" r="16"/>
+  <path fill="#fed0bb" d="M0 24h7v-2h6v-4h12v3h5v3h15v1H0zM26 28h29v1H26zM92 13h9v-2h7V8h12v4h8v2h14v1H92zM106 17h21v1h-21z"/>
+  <use href="#bird" x="82" y="18"/><use href="#bird" x="96" y="25"/>
+  <path fill="#af6f9c" d="M0 35h11v4h11v3h13v3h46v-2h15v-4h18v-4h10v-3h15v4h21v13H0z"/>
+  <path fill="url(#bay)" d="M0 47h160v43H0z"/>
+  <path fill="#ffd392" d="M34 47h43v1H34zM42 49h22v2H42zM32 52h22v2H32zM48 56h20v1H48zM37 58h19v2H37zM45 62h24v1H45zM34 65h20v1H34zM50 67h14v1H50z"/>
+  <path fill="#efacc6" d="M2 54h21v1H2zM21 64h7v1h-7zM103 66h17v1h-17zM36 75h7v1h-7zM119 56h11v1h-11zM142 81h14v1h-14z"/>
+  <path fill="#483665" d="M74 53h41l-5 7H77zM84 39h5v7h-5zM100 35h1v9h-1z"/>
+  <path fill="#ff6b79" d="M84 39h5v3h-5zM101 35h6v3h-6zM75 55h38l-2 2H76z"/>
+  <path fill="#fff2cf" d="M75 51h4v-6h14v-3h12v9h9v2H75zM70 59h8v1h-8zM64 60h9v1h-9z"/>
+  <path fill="#57477f" d="M81 47h4v3h-4zM87 47h4v3h-4zM93 47h4v3h-4zM99 45h4v5h-4zM79 61h30v1H79zM83 63h22v1H83z"/>
+  <path fill="#261f47" d="M0 69h31v6H0zM5 63h6v27H5zM22 63h6v27h-6zM126 71h34v6h-34zM130 64h6v26h-6zM149 64h6v26h-6z"/>
+  <path fill="#f3a382" d="M0 69h31v1H0zM5 63h6v1H5zM22 63h6v1h-6zM126 71h34v1h-34zM130 64h6v1h-6zM149 64h6v1h-6z"/>
+</svg>

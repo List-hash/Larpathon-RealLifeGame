@@ -1,6 +1,14 @@
 # Artwork for It's Fine
 
-The title illustration and character sheet were created with the built-in image generation tool and encoded as WebP for the browser. The desktop controls and wallpaper are implemented separately in CSS and SVG.
+The built-in image generation tool created the Hills wallpaper, title illustration and character sheet. The desktop controls and other wallpapers use CSS and SVG.
+
+## [Hills](../public/art/hills.png)
+
+The default desktop wallpaper uses the following prompt.
+
+```text
+Wide 16:9 landscape desktop wallpaper for a retro pixel-art computer game. Original pixel art inspired by the joyful simplicity of the Windows XP era. An unbroken rounded grassy green hill crests left of center and rolls down to the right, with a hint of distant blue hills at the far right. A rich cobalt blue sky fading toward azure at the horizon fills the upper 58%, with scattered bright white cumulus clouds shaded periwinkle on their undersides. Sunlit yellow-green grass on the ridge, darker emerald patches below. Authentic hand-placed chunky square pixels like a 320x180 scene crisply upscaled, stepped silhouettes, restrained clusters of dither, beautiful limited palette. Calm open space behind desktop windows. Full bleed landscape only, no icons, interface, writing, logos, people, buildings, trees or borders.
+```
 
 ## [Title illustration](../public/art/welcome.webp)
 

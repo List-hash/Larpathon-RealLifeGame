@@ -1,12 +1,14 @@
 import {
   ChevronDown,
   CircleHelp,
+  Cloud,
   Save as Disk,
   FolderOpen,
   LogOut,
   Minus,
   Play,
   Settings,
+  Sparkles,
   Volume2,
   VolumeX,
   X,
@@ -19,15 +21,23 @@ import {
   useRef,
   useState,
 } from "preact/hooks";
+import { Account } from "./account";
 import { Apps, initialAppState } from "./apps";
+import { BatteryButton, BatteryPanel } from "./battery";
 import { Chat } from "./chat";
+import { signedIn, subscribeCloud, syncCloud } from "./cloud";
+import type { Battery, Variation } from "./energy";
+import { fileView, folderName, initialFiles } from "./library";
 import message from "./message.svg";
+import { isVariation, newId, play, settle, useService } from "./play";
 import {
   loadSaves,
   removeSave,
   type Save,
   type Snapshot,
   saveGame,
+  saveLocation,
+  trackPlaythrough,
 } from "./saves";
 import { type Story, stories } from "./stories";
 import { type AppId, WindowManager } from "./windows";
@@ -40,10 +50,23 @@ const icons = {
   Files: "/art/files.svg",
   Notes: "/art/notes.svg",
 };
-const apps = Object.keys(icons) as AppId[];
-const wallpapers = ["Moonlight", "Skyline", "Classic"] as const;
+const apps = Object.keys(icons) as (keyof typeof icons)[];
+const windowIcons = {
+  ...icons,
+  "Files 2": icons.Files,
+  Photos: "/art/files.svg",
+};
+const wallpapers = ["Hills", "Moonlight", "Skyline", "Classic"] as const;
 type Wallpaper = (typeof wallpapers)[number];
-type SystemDialog = "How to play" | "Settings" | "Continue" | "Choose a night";
+type SystemDialog =
+  | "How to play"
+  | "Settings"
+  | "Continue"
+  | "Choose a night"
+  | "Social Battery"
+  | "Cloud saves"
+  | "Sync pending"
+  | "New variation";
 type Session = { snapshot: Snapshot; launch?: AppId };
 
 export function openDesktop(root: HTMLElement) {
@@ -73,9 +96,14 @@ function chime() {
 
 function preferences() {
   try {
-    const theme = localStorage.getItem("its-fine.wallpaper");
+    const theme =
+      localStorage.getItem("its-fine.wallpaper.v2") ??
+      localStorage.getItem("its-fine.wallpaper");
     return {
-      wallpaper: wallpapers.find((item) => item === theme) ?? wallpapers[0],
+      wallpaper:
+        theme === "Moonlight" && !localStorage.getItem("its-fine.wallpaper.v2")
+          ? wallpapers[0]
+          : (wallpapers.find((item) => item === theme) ?? wallpapers[0]),
       sound: localStorage.getItem("its-fine.sound") !== "off",
     };
   } catch {
@@ -87,26 +115,59 @@ function Desktop() {
   const [session, setSession] = useState<Session | null>(null);
   const [dialog, show] = useState<SystemDialog | null>(null);
   const [saves, setSaves] = useState(loadSaves);
-  const [available, setAvailable] = useState(false);
+  const { battery, cloud } = useService();
+  const available = battery.available;
   const [live, enable] = useState(false);
+  const generating = useRef<AbortController | null>(null);
   const [prefs, change] = useState(preferences);
   const [notice, notify] = useState("");
   const [failed, setFailed] = useState(false);
   const [hidden, minimize] = useState(false);
   const current = useRef<Snapshot | null>(null);
-  const story =
+  const base =
     stories.find((s) => s.id === session?.snapshot.night) ?? stories[0];
-  const index = stories.indexOf(story);
+  const variant = session?.snapshot.variation;
+  const story = variant
+    ? {
+        ...base,
+        opener: variant.opener,
+        hint: variant.hint,
+        invitation: variant.invitation,
+        confession: variant.confession,
+      }
+    : base;
+  const index = stories.indexOf(base);
 
   useEffect(() => {
-    fetch("/api/gemini")
-      .then((r) => r.json())
-      .then((data) => setAvailable(data.enabled === true))
-      .catch(() => setAvailable(false));
     const refresh = () => setSaves(loadSaves());
+    const unsubscribe = subscribeCloud((event) => {
+      if (event === "account") {
+        generating.current?.abort();
+        current.current = null;
+        setSession(null);
+        show((open) => (open === "Cloud saves" ? open : null));
+        setFailed(false);
+        enable(false);
+        void play();
+      }
+      if (event === "conflict") {
+        notify("Both versions are saved. Choose one in Continue.");
+        if (!current.current) show("Continue");
+      }
+      refresh();
+    });
     window.addEventListener("storage", refresh);
-    return () => window.removeEventListener("storage", refresh);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("storage", refresh);
+    };
   }, []);
+  useEffect(() => {
+    if (live && !available) {
+      enable(false);
+      notify("Switched to free chat. Check Social Battery for availability.");
+    }
+  }, [available, live]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => notify(""), 2800);
@@ -114,21 +175,23 @@ function Desktop() {
   }, [notice]);
   useEffect(() => {
     try {
-      localStorage.setItem("its-fine.wallpaper", prefs.wallpaper);
+      localStorage.setItem("its-fine.wallpaper.v2", prefs.wallpaper);
       localStorage.setItem("its-fine.sound", prefs.sound ? "on" : "off");
     } catch {
       // The desktop also works with site storage disabled.
     }
   }, [prefs]);
 
-  function begin(night: Story, save?: Save, launch?: AppId) {
+  function begin(
+    night: Story,
+    save?: Save,
+    launch?: AppId,
+    variation?: Variation,
+  ) {
     const snapshot: Snapshot = {
-      id:
-        save?.kind === "auto"
-          ? save.id
-          : (crypto.randomUUID?.() ??
-            crypto.getRandomValues(new Uint32Array(4)).join("-")),
+      id: save?.kind === "auto" ? save.id : newId(),
       night: save?.night ?? night.id,
+      variation: save?.variation ?? variation,
       apps: save?.apps ?? initialAppState,
       layout: save?.layout,
       chat: save?.chat,
@@ -137,6 +200,7 @@ function Desktop() {
     show(null);
     minimize(false);
     setFailed(false);
+    trackPlaythrough(snapshot.id);
     current.current = snapshot;
     setSession({ snapshot, launch });
   }
@@ -156,14 +220,28 @@ function Desktop() {
     setFailed(!saveGame(snapshot, "auto"));
   }, []);
 
-  function manualSave(exit = false) {
+  async function manualSave(exit = false) {
     if (!current.current || !saveGame(current.current, "manual")) {
       setFailed(true);
       return;
     }
-    if (exit) quit();
     setFailed(false);
-    notify("Saved on this device");
+    const id = current.current.id;
+    const account = signedIn();
+    if (account) {
+      const synced = await syncCloud();
+      if (id !== current.current?.id) return;
+      if (!synced) {
+        if (exit) show("Sync pending");
+        else
+          notify(
+            "Saved on this device · Sync pending. Other devices will see the last synced save.",
+          );
+        return;
+      }
+    }
+    if (exit) quit();
+    notify(account ? "Saved to cloud" : "Saved on this device");
   }
 
   function toggleSound() {
@@ -247,6 +325,13 @@ function Desktop() {
             <button
               popovertarget="programs"
               type="button"
+              onClick={() => show("Cloud saves")}
+            >
+              <Cloud /> Cloud saves
+            </button>
+            <button
+              popovertarget="programs"
+              type="button"
               onClick={() => show("Settings")}
             >
               <Settings />
@@ -278,6 +363,14 @@ function Desktop() {
           Night 0{index + 1} <ChevronDown size={14} />
         </button>
       )}
+      <BatteryButton
+        battery={battery}
+        live={live}
+        open={() => {
+          void play();
+          show("Social Battery");
+        }}
+      />
       <div class="tray">
         <button
           type="button"
@@ -308,7 +401,44 @@ function Desktop() {
     stories.find((s) => !played.has(s.id)) ??
     stories.find((s) => s.id === [...played].at(-1)) ??
     stories[0];
-  const close = () => show(null);
+  const close = () => {
+    generating.current?.abort();
+    show(null);
+  };
+  async function newVariation() {
+    if (generating.current || !battery.canGenerate) return;
+    const controller = new AbortController();
+    generating.current = controller;
+    show("New variation");
+    const id = newId();
+    const night = session ? (stories[index + 1] ?? stories[0]) : fresh;
+    const result = await play(
+      { action: "generate", id, night: night.id },
+      controller.signal,
+    );
+    generating.current = null;
+    const generated = result?.variation;
+    if (!controller.signal.aborted && isVariation(generated)) {
+      begin(night, undefined, undefined, generated);
+      void settle(id, true);
+    } else {
+      void settle(id, false);
+      if (!controller.signal.aborted) {
+        begin(night);
+        notify("Variation unavailable. A free prepared night is open.");
+      }
+    }
+  }
+  const variationButton = (
+    <button
+      type="button"
+      class="variation"
+      disabled={!battery.canGenerate}
+      onClick={newVariation}
+    >
+      <Sparkles size={16} /> New variation · 10 energy
+    </button>
+  );
   return (
     <main class="desktop" data-wallpaper={prefs.wallpaper}>
       {session ? (
@@ -320,9 +450,12 @@ function Desktop() {
           tray={tray}
           sound={prefs.sound}
           enabled={live && available}
+          battery={battery}
           onUnavailable={() => enable(false)}
           save={autosave}
-          restart={() => begin(story)}
+          restart={() =>
+            begin(story, undefined, undefined, session.snapshot.variation)
+          }
           next={next}
         />
       ) : (
@@ -356,11 +489,13 @@ function Desktop() {
                 <button
                   class="big-button"
                   id="start"
+                  aria-label="Start game"
                   type="button"
                   onClick={() => begin(fresh)}
                 >
                   <Play fill="currentColor" />
                   Start game
+                  <small>Free</small>
                 </button>
                 <button
                   class="big-button"
@@ -372,6 +507,14 @@ function Desktop() {
                   <CircleHelp />
                   How to play
                 </button>
+              </div>
+              <div class="extras">
+                {variationButton}
+                {cloud && (
+                  <button type="button" onClick={() => show("Cloud saves")}>
+                    <Cloud size={16} /> Cloud saves
+                  </button>
+                )}
               </div>
               <div class="bar">
                 <img src={message} alt="" /> It's Fine.exe
@@ -440,6 +583,37 @@ function Desktop() {
       )}
       {dialog && (
         <Dialog title={dialog} close={close}>
+          {dialog === "Cloud saves" && <Account playing={!!session} />}
+          {dialog === "Sync pending" && (
+            <>
+              <p>
+                Saved on this device · Sync pending. Other devices will see the
+                last synced save until you reconnect.
+              </p>
+              <button type="button" onClick={quit}>
+                Quit anyway
+              </button>
+            </>
+          )}
+          {dialog === "New variation" && (
+            <p>Setting up tonight’s conversations…</p>
+          )}
+          {dialog === "Social Battery" && (
+            <BatteryPanel
+              battery={battery}
+              live={live}
+              enable={enable}
+              close={close}
+              save={
+                session
+                  ? () => {
+                      close();
+                      void manualSave(true);
+                    }
+                  : undefined
+              }
+            />
+          )}
           {dialog === "How to play" && (
             <>
               <p>
@@ -484,24 +658,21 @@ function Desktop() {
                 />
                 Desktop sounds
               </label>
-              {available ? (
-                <>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={live}
-                      onChange={() => enable(!live)}
-                    />
-                    Use Gemini for Mira’s replies
-                  </label>
-                  <small>
-                    Gemini receives recent game chat and can incur charges. Keep
-                    it fictional. Pippin always replies locally.
-                  </small>
-                </>
-              ) : (
-                <p>Local replies are on. Gemini is unavailable.</p>
-              )}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={live}
+                  disabled={!available}
+                  onChange={() => enable(!live)}
+                />
+                Use live replies for both friends
+              </label>
+              <small>
+                {available
+                  ? "Live replies use the local story server and cost 5 energy each."
+                  : "Live replies unavailable."}{" "}
+                Regular chat is free.
+              </small>
               <p>
                 Use the icon on a window’s title bar to arrange windows. Focus
                 that icon and use the arrow keys to move, or Shift + arrows to
@@ -512,7 +683,7 @@ function Desktop() {
           {dialog === "Choose a night" && (
             <>
               <p>
-                Start a fresh conversation.{" "}
+                Prepared nights are free.{" "}
                 {failed
                   ? "Your current game hasn’t been saved."
                   : "You can return to this game with Continue."}
@@ -526,9 +697,10 @@ function Desktop() {
                 >
                   <b>0{i + 1}</b>
                   {option.name}
-                  {story === option ? " (restart)" : ""}
+                  {base === option ? " (restart)" : ""}
                 </button>
               ))}
+              {variationButton}
               <button class="line" type="button" onClick={quit}>
                 <LogOut size={18} />
                 Back to title
@@ -570,14 +742,24 @@ function SaveList({
   const [error, setError] = useState(false);
   return (
     <>
-      <p>{saves.length ? "Saved on this device" : "No games saved"}</p>
+      <p>
+        {saves.length
+          ? signedIn()
+            ? "Your saved games"
+            : "Saved on this device"
+          : "No games saved"}
+      </p>
       {saves.map((save) => (
         <div key={save.id + save.kind} class="save-row">
           <button type="button" class="line" onClick={() => resume(save)}>
-            <b>{stories.find((story) => story.id === save.night)?.name}</b>
+            <b>
+              {stories.find((story) => story.id === save.night)?.name}
+              {save.variation ? " · Variation" : ""}
+            </b>
             <small>
               {save.kind === "auto" ? "Autosave" : "Manual"} ·{" "}
-              {new Date(save.time).toLocaleString()}
+              {new Date(save.time).toLocaleString()} · Mira{" "}
+              {signedIn() && ` · ${saveLocation(save)}`}
             </small>
           </button>
           {confirm === save ? (
@@ -647,6 +829,7 @@ function Dialog({
 }
 
 type RoomProps = {
+  battery: Battery;
   session: Session;
   story: Story;
   enabled: boolean;
@@ -660,6 +843,7 @@ type RoomProps = {
 };
 
 function Room({
+  battery,
   session,
   story,
   enabled,
@@ -691,10 +875,40 @@ function Room({
       chime();
     previous.current = unread;
   }, [unread, sound]);
-  const props = { story, state: appsState, onChange: setApps };
+  const openApp = useRef<((app: AppId) => void) | null>(null);
+  const notesClose = useRef<((close: () => void) => void) | null>(null);
+  const props = {
+    story,
+    state: appsState,
+    onChange: setApps,
+    open: (app: AppId) => openApp.current?.(app),
+  };
+  const selected = chat?.selected ?? "Mira";
+  const folderPreview = (app: "Files" | "Files 2" | "Photos") => {
+    const view = fileView(appsState, app);
+    const item = (appsState.disk ?? initialFiles(story)).find(
+      (f) => f.id === view.item,
+    );
+    return item?.name ?? folderName(story, view.folder);
+  };
   return (
     <WindowManager
-      icons={icons}
+      previews={{
+        Messages: `${selected} · ${chat?.[selected].history ? "Earlier" : "Tonight"}${unread ? ` · ${unread} unread` : ""}`,
+        Loop: appsState.loopFilter ?? story.post.handle,
+        Notes:
+          appsState.disk?.find((f) => f.id === appsState.noteId)?.name ??
+          "Untitled.txt",
+        Files: folderPreview("Files"),
+        "Files 2": folderPreview("Files 2"),
+        Photos: folderPreview("Photos"),
+      }}
+      icons={windowIcons}
+      openApp={openApp}
+      beforeClose={(app, close) => {
+        if (app === "Notes" && notesClose.current) notesClose.current(close);
+        else close();
+      }}
       start={start}
       tray={tray}
       unread={unread}
@@ -707,6 +921,14 @@ function Room({
         Messages: (
           <Chat
             story={story}
+            battery={battery}
+            variation={snapshot.variation}
+            openNotes={() => props.open("Notes")}
+            messagesOpen={
+              !layout ||
+              layout.visible.includes("Messages") ||
+              layout.minimized.includes("Messages")
+            }
             enabled={enabled}
             active={active === "Messages"}
             initial={snapshot.chat}
@@ -719,7 +941,9 @@ function Room({
         ),
         Loop: <Apps app="Loop" {...props} />,
         Files: <Apps app="Files" {...props} />,
-        Notes: <Apps app="Notes" {...props} />,
+        "Files 2": <Apps app="Files 2" {...props} />,
+        Photos: <Apps app="Photos" {...props} />,
+        Notes: <Apps app="Notes" {...props} notesClose={notesClose} />,
       }}
     </WindowManager>
   );

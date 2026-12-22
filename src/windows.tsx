@@ -1,14 +1,17 @@
 import { Copy, Minus, Square, X } from "lucide-preact";
 import type {
   ComponentChildren,
+  RefObject,
   TargetedKeyboardEvent,
   TargetedPointerEvent,
 } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { z } from "zod/mini";
+import { usePopouts } from "./popout";
 import "./windows.css";
 
-const apps = ["Messages", "Loop", "Files", "Notes"] as const;
+const shortcuts = ["Messages", "Loop", "Files", "Notes"] as const;
+const apps = [...shortcuts, "Files 2", "Photos"] as const;
 const halves = ["Left", "Right"] as const;
 const quarters = [
   "Top left",
@@ -45,11 +48,14 @@ type Props = {
     | ComponentChildren
     | ((open: (app: AppId) => void) => ComponentChildren);
   tray: ComponentChildren;
+  previews?: Partial<Record<AppId,string>>;
   unread?: number;
   initial?: Layout;
   launchApp?: AppId;
   onChange?: (layout: Layout) => void;
   onActiveChange?: (app: AppId | null) => void;
+  openApp?: RefObject<((app: AppId) => void) | null>;
+  beforeClose?: (app: AppId, close: () => void) => void;
 };
 
 export function validLayout(value: unknown): value is Layout {
@@ -87,7 +93,14 @@ function defaultBox(app: AppId, { width, height }: Size): Box {
   const first = Math.min(Math.round((pair - 20) * 0.56), pair - 20 - minWidth);
   const start = Math.round((width - pair + 84) / 2);
   const right = start + first + 20;
-  const heights = { Messages: 620, Loop: 530, Files: 580, Notes: 530 };
+  const heights = {
+    Messages: 620,
+    Loop: 530,
+    Files: 580,
+    Notes: 530,
+    "Files 2": 580,
+    Photos: 580,
+  };
   const h = Math.min(heights[app], height - 48);
   const top = Math.round((height - h) / 2);
   switch (app) {
@@ -95,6 +108,10 @@ function defaultBox(app: AppId, { width, height }: Size): Box {
       return { left: start, top, width: first, height: h };
     case "Loop":
       return { left: right, top, width: pair - first - 20, height: h };
+    case "Files 2":
+      return { left: start + 20, top: top + 28, width: 570, height: h };
+    case "Photos":
+      return { left: start, top, width: first, height: h };
     case "Files":
       return {
         left: width - start - 470,
@@ -168,11 +185,14 @@ export function WindowManager({
   icons,
   start,
   tray,
+  previews,
   initial,
   launchApp,
   unread,
   onChange,
   onActiveChange,
+  beforeClose,
+  openApp,
 }: Props) {
   const [layout, setLayout] = useState(() => initialLayout(initial, launchApp));
   const [size, setSize] = useState({
@@ -184,6 +204,7 @@ export function WindowManager({
   const [moving, setMoving] = useState(false);
   const active = layout.visible.at(-1) ?? null;
   const compact = size.width <= narrow;
+  const popouts = usePopouts((app) => switchApp(app, "open", false));
 
   useLayoutEffect(() => {
     const area = workspace.current;
@@ -210,6 +231,9 @@ export function WindowManager({
     });
   }, [layout, moving]);
   useLayoutEffect(() => onActiveChange?.(active), [active]);
+  useLayoutEffect(() => {
+    if (openApp) openApp.current = (app) => switchApp(app);
+  });
 
   function switchApp(
     app: AppId,
@@ -217,6 +241,9 @@ export function WindowManager({
     focus = true,
   ) {
     if (!focus && active === app) return;
+    if (action === "close") popouts.restore(app);
+    else if (action === "open" && focus && popouts.outside.includes(app))
+      popouts.focus(app);
     focusApp.current = focus;
     setLayout((old) => {
       const visible = old.visible.filter((id) => id !== app);
@@ -250,7 +277,10 @@ export function WindowManager({
           : [...old.maximized, app],
       }));
     const titleAction = maximized ? "Restore" : "Maximize";
-    const menuId = `menu-${app}`;
+    const menuId = `menu-${app.replaceAll(" ", "-")}`;
+    const detached = popouts.outside.includes(app);
+    const close = () => switchApp(app, "close");
+    const askClose = () => (beforeClose ? beforeClose(app, close) : close());
 
     function drag(event: TargetedPointerEvent<HTMLElement>, edge = "") {
       if (
@@ -376,7 +406,7 @@ export function WindowManager({
               type="button"
               class="close"
               aria-label={`Close ${app}`}
-              onClick={() => switchApp(app, "close")}
+              onClick={askClose}
             >
               <X size={15} />
             </button>
@@ -401,6 +431,18 @@ export function WindowManager({
               >
                 {titleAction}
               </button>
+              {!detached && (
+                <button
+                  type="button"
+                  class="menu-detach"
+                  popovertarget={menuId}
+                  onClick={(e) =>
+                    popouts.move(app, e.currentTarget.closest("section"))
+                  }
+                >
+                  Move to new window
+                </button>
+              )}
               {[
                 ...halves,
                 ...(size.height >= 2 * minHeight ? quarters : []),
@@ -427,15 +469,22 @@ export function WindowManager({
           >
             Minimize
           </button>
-          <button
-            type="button"
-            popovertarget={menuId}
-            onClick={() => switchApp(app, "close")}
-          >
+          <button type="button" popovertarget={menuId} onClick={askClose}>
             Close
           </button>
         </div>
         <div class="window-body">{children[app]}</div>
+        {detached && (
+          <div class="outside">
+            <p>{app} is open in another window.</p>
+            <button type="button" onClick={() => popouts.focus(app)}>
+              Go to window
+            </button>
+            <button type="button" onClick={() => popouts.restore(app)}>
+              Bring back {app}
+            </button>
+          </div>
+        )}
         {!maximized &&
           ["n", "e", "s", "w", "nw", "ne", "sw", "se"].map((edge) => (
             <div
@@ -455,7 +504,7 @@ export function WindowManager({
           aria-label="Desktop apps"
           hidden={!!active && (compact || layout.maximized.includes(active))}
         >
-          {apps.map((app) => (
+          {shortcuts.map((app) => (
             <button
               type="button"
               key={app}
@@ -468,32 +517,54 @@ export function WindowManager({
           ))}
         </nav>
         {apps.map(renderWindow)}
+        {popouts.blocked && (
+          <div class="notice" role="alert">
+            This browser blocked the new window.{" "}
+            <button type="button" onClick={popouts.dismiss}>
+              OK
+            </button>
+          </div>
+        )}
       </div>
       <nav class="taskbar" aria-label="Taskbar">
         {typeof start === "function" ? start((app) => switchApp(app)) : start}
         <div class="tasks">
-          {apps.map((app) => (
-            <button
-              type="button"
-              key={app}
-              class="task"
-              aria-label={app}
-              title={app}
-              aria-pressed={active === app}
-              data-open={
-                layout.visible.includes(app) || layout.minimized.includes(app)
-                  ? "true"
-                  : "false"
-              }
-              onClick={() =>
-                switchApp(app, active === app ? "minimize" : "open")
-              }
-            >
-              <img src={icons[app]} alt="" />
-              <span>{app}</span>
-              {app === "Messages" && !!unread && <i class="unread">{unread}</i>}
-            </button>
-          ))}
+          {apps
+            .filter(
+              (id, i) =>
+                i < shortcuts.length ||
+                layout.visible.includes(id) ||
+                layout.minimized.includes(id),
+            )
+            .map((app) => (
+              <button
+                type="button"
+                key={app}
+                class="task"
+                aria-label={app}
+                data-preview={previews?.[app] ?? app}
+                aria-pressed={active === app}
+                data-open={
+                  layout.visible.includes(app) || layout.minimized.includes(app)
+                    ? "true"
+                    : "false"
+                }
+                onClick={() =>
+                  switchApp(
+                    app,
+                    active === app && !popouts.outside.includes(app)
+                      ? "minimize"
+                      : "open",
+                  )
+                }
+              >
+                <img src={icons[app]} alt="" />
+                <span>{app}</span>
+                {app === "Messages" && !!unread && (
+                  <i class="unread">{unread}</i>
+                )}
+              </button>
+            ))}
         </div>
         {tray}
         <button

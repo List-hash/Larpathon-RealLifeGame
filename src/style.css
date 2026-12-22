@@ -100,6 +100,9 @@ svg {
   height: 100dvh;
   background: #979fdf url("./moonlight.svg");
 }
+.desktop[data-wallpaper="Hills"] {
+  background: #2282ef url("/art/hills.png") center / cover no-repeat;
+}
 .desktop[data-wallpaper="Classic"] {
   background: #137e83;
 }
@@ -173,7 +176,45 @@ h1 {
   display: flex;
   justify-content: center;
   gap: 14px;
-  padding: 20px;
+  padding: 18px 20px 8px;
+}
+.extras {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 6px 10px;
+  flex-wrap: wrap;
+}
+.extras button,
+.variation {
+  padding: 5px 11px;
+  font-size: 14px;
+}
+.dialog-body .variation {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+}
+:where(#start) small {
+  font-weight: normal;
+  color: #552041;
+}
+@media (max-height: 510px) {
+  .extras {
+    padding: 0 0 3px;
+  }
+  .extras button {
+    font-size: 12px;
+    padding: 3px 6px;
+  }
+  .launcher {
+    width: min(92%, max(300px, calc((100dvh - 198px) * 2.5)));
+  }
+}
+@media (max-width: 640px) {
+  :where(#start) small {
+    font-size: 11px;
+  }
 }
 .big-button {
   min-height: 49px;

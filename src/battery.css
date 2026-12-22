@@ -1,0 +1,132 @@
+.battery-button {
+  gap: 6px;
+  font-size: 14px;
+  padding: 4px 9px;
+  font-variant-numeric: tabular-nums;
+}
+.battery-icon {
+  display: block;
+  position: relative;
+  width: 29px;
+  height: 16px;
+  padding: 1px;
+  border: 2px solid #26223c;
+  background: #fffef5;
+  margin-right: 2px;
+}
+.battery-icon::after {
+  content: "";
+  position: absolute;
+  width: 3px;
+  height: 8px;
+  top: 2px;
+  right: -5px;
+  background: #26223c;
+}
+.battery-icon i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #159153 0 4px, #fffef5 4px 5px);
+}
+.battery-icon[data-low="true"] i {
+  background: #ce4a30;
+}
+.battery-dot {
+  width: 8px;
+  height: 8px;
+  background: #89868f;
+  border: 1px solid #504f58;
+}
+.battery-dot.ready {
+  background: #fff3bd;
+}
+.battery-dot.on {
+  background: #35ca89;
+}
+.energy-total,
+.costs {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+.energy-total meter {
+  width: 100%;
+  height: 30px;
+}
+.costs {
+  background: var(--paper);
+  box-shadow: var(--sink);
+  padding: 12px;
+  font-size: 15px;
+}
+.costs dd {
+  margin: 0;
+  text-align: right;
+  font-weight: bold;
+}
+.dialog-actions {
+  gap: 6px;
+}
+@media (max-width: 1140px) {
+  .battery-words {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .taskbar .battery-button {
+    padding: 3px 6px;
+    gap: 3px;
+  }
+  .taskbar .tray time {
+    display: none;
+  }
+  .battery-dot {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  .taskbar .battery-button {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    line-height: 1;
+    min-width: 40px;
+  }
+  .battery-icon {
+    width: 24px;
+    height: 13px;
+  }
+  .battery-icon::after {
+    top: 1px;
+    height: 7px;
+  }
+  .taskbar .tasks {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .taskbar .task:not(.title-task) {
+    min-width: 33px;
+  }
+  .taskbar .start img {
+    display: none;
+  }
+  .taskbar .tray {
+    padding: 1px;
+  }
+}
+@media (max-width: 370px) {
+  .taskbar .tray button {
+    padding: 3px;
+  }
+  .taskbar .title-task img {
+    display: none;
+  }
+  .taskbar .night-menu {
+    font-size: 12px;
+  }
+  .taskbar .night-menu svg {
+    display: none;
+  }
+}

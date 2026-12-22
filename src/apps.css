@@ -178,8 +178,19 @@
 .feed {
   padding: 3px;
 }
-.profile {
-  padding: 12px 14px;
+.feed article + article {
+  border-top: 5px double #ccc5d3;
+}
+.profile,
+.loop-filter {
+  padding: 10px 12px;
+  gap: 8px;
+}
+.loop-filter {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  flex-wrap: wrap;
 }
 .profile b {
   font-size: 17px;
@@ -187,20 +198,66 @@
 .profile small {
   display: block;
 }
-.profile img {
+.profile img,
+.profile .portrait {
   width: 45px;
   height: 45px;
   box-shadow: var(--groove);
 }
-.profile time {
+.post-info {
   margin-left: auto;
+  text-align: right;
   font-size: 14px;
   color: var(--muted);
+}
+.post-info small {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+}
+.loop-picture,
+.identity,
+.tag {
+  padding: 0;
+  text-align: left;
+  box-shadow: none;
+  background: none;
+}
+.loop-picture,
+.photo {
+  display: block;
+  width: 100%;
+}
+.loop-picture:focus-visible {
+  outline: 3px dashed white;
+  outline-offset: -6px;
+}
+.tag {
+  color: var(--accent);
+  font-weight: bold;
+}
+.tag:focus-visible,
+.identity:focus-visible {
+  outline-offset: 2px;
+}
+.tag:hover,
+.identity:hover b {
+  text-decoration: underline;
 }
 .photo {
   aspect-ratio: 16 / 9;
   background: #282041;
   overflow: hidden;
+}
+.photo-cat {
+  background: linear-gradient(
+    #211b50,
+    #514294 36%,
+    #784f9c 59%,
+    #d57fa5 71%,
+    #ffa389 80%
+  );
 }
 .photo img {
   width: 100%;
@@ -212,6 +269,14 @@
 }
 .caption {
   padding: 14px 15px 12px;
+}
+.loop-edit {
+  padding: 0 15px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.loop-edit summary {
+  cursor: pointer;
 }
 .comments {
   margin: 0 15px 10px;
@@ -230,84 +295,244 @@
 .comment .portrait {
   width: 40px;
 }
-.comment b {
-  color: var(--accent);
-}
 
 .explorer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   padding: 3px;
+  font-size: 14px;
+  border: 0;
+}
+.explorer > :not(.directory) {
+  flex: none;
 }
 .path {
-  padding: 7px 10px;
-  gap: 4px;
-  font-size: 14px;
-  min-height: 44px;
+  gap: 6px;
+  padding: 6px;
   border-bottom: 1px solid #b2aab9;
 }
 .path span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  flex: 1;
+  font-weight: bold;
 }
 .icon-button {
   padding: 6px 8px;
 }
+.file-tools,
 .zoom-controls,
 .note-tools {
+  display: flex;
+  align-items: center;
   gap: 4px;
   padding: 4px;
   font-size: 14px;
   background: var(--surface);
 }
+.zoom-controls,
+.note-tools,
+.file-actions {
+  flex-wrap: wrap;
+}
+.file-tools + .file-tools {
+  padding-top: 0;
+}
+.file-tools select,
+.file-tools input,
+.app-body dialog select {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  height: 34px;
+  background: white;
+  padding: 4px;
+  border: 1px solid #817983;
+}
+.file-tools input[type="search"] {
+  flex: 2;
+  width: 0;
+  font-size: 16px;
+  height: 34px;
+}
+.file-tools button,
 .zoom-controls button,
 .note-tools button {
+  padding: 6px 9px;
   min-height: 34px;
 }
 .zoom-controls output {
-  min-width: 56px;
+  min-width: 42px;
   text-align: center;
+}
+.file-hint {
+  padding: 5px 8px;
+  background: #f2f0f7;
+  border-top: 1px solid #ccc5d3;
+}
+.directory {
+  display: flex;
+  flex: 1;
+  min-height: 115px;
+}
+.directory nav {
+  width: min(31%, 200px);
+  border-right: 1px solid #ccc5d3;
+  padding: 6px 0;
+  overflow: auto;
+  flex: none;
+}
+.directory :where(nav) button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 7px;
+  background: none;
+  box-shadow: none;
+}
+.directory nav .subfolder {
+  padding-left: 22px;
+}
+.directory :where(nav) button:where(:hover) {
+  background: #f0ebfa;
+}
+.directory nav [aria-current] {
+  color: white;
+  background: #564483;
+}
+.directory nav [aria-current]:hover {
+  background: #67578e;
+}
+.directory nav [aria-current]:focus-visible {
+  outline-color: white;
 }
 .file-list {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  padding: 14px;
+  flex: 1;
+  overflow: auto;
+  grid-template-columns: repeat(auto-fill, minmax(min(138px, 100%), 1fr));
   gap: 10px;
+  padding: 10px;
+  align-content: start;
 }
-.file-list button {
+.file-tile {
+  position: relative;
+  display: flex;
+}
+.file-tile input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: 18px;
+}
+.file-tile button {
+  flex: 1;
   min-width: 0;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 10px 5px;
+  padding: 26px 5px 8px;
   overflow-wrap: anywhere;
   box-shadow: none;
-  background: transparent;
+  background: none;
   font-size: 14px;
 }
-.file-list button:hover:not(:disabled) {
+.file-tile:hover,
+.file-tile:has(:checked) {
   background: #ece6ff;
 }
-.file-list img {
-  width: min(98%, 175px);
+.file-tile:has(:checked) {
+  outline: 1px solid #8972b1;
+}
+.file-tile button > img {
+  width: 56px;
+}
+.file-tile .photo {
+  width: min(94%, 175px);
   border: 2px solid white;
   outline: 1px solid #827c90;
 }
 .file-list svg {
   color: #595c91;
 }
-.inspection,
-:where(.inspection) + .file-details {
-  max-width: 115.55cqh;
-  margin-inline: auto;
+.file-list > small {
+  grid-column: 1 / -1;
+}
+.file-list.list-view {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.list-view .file-tile {
+  align-items: center;
+}
+.list-view input {
+  position: static;
+  flex: none;
+}
+.list-view button {
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 6px;
+}
+.list-view small {
+  margin-left: auto;
+}
+.list-view .photo {
+  width: 48px;
+  flex: none;
+}
+.list-view svg,
+.list-view button > img {
+  width: 32px;
+  height: 32px;
 }
 .inspection {
+  width: min(100%, 96cqh);
+  aspect-ratio: 16 / 9;
+  margin-inline: auto;
   overflow: auto;
-  max-height: 65cqh;
+}
+.inspection.vertical {
+  width: min(100%, 31cqh);
+  aspect-ratio: 9 / 16;
+}
+.photo-canvas {
+  position: relative;
+  aspect-ratio: inherit;
+  overflow: hidden;
+}
+.photo-canvas > div {
+  position: absolute;
+  width: 100%;
+  top: 50%;
+  left: 50%;
+}
+.vertical .photo-canvas > div {
+  width: 177.778%;
 }
 .inspection[tabindex] {
   cursor: grab;
+  user-select: none;
 }
 .inspection[tabindex]:active {
   cursor: grabbing;
+}
+.photo-comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 12px;
+}
+.photo-comparison figcaption {
+  padding-block: 6px;
+}
+.photo-comparison small,
+.file-details small {
+  display: block;
 }
 .file-details {
   padding: 14px;
@@ -315,7 +540,71 @@
   overflow-wrap: anywhere;
 }
 .file-details p {
-  margin-top: 5px;
+  white-space: pre-wrap;
+  margin-bottom: 6px;
+}
+.app-body dialog {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.app-body :where(dialog) input {
+  flex: 1;
+}
+.app-body dialog .line {
+  flex-wrap: wrap;
+}
+.app-body .dialog-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.app-body .dialog-actions button {
+  min-width: 75px;
+}
+.note-status {
+  overflow-wrap: anywhere;
+}
+@container (width < 490px) {
+  .directory nav {
+    display: none;
+  }
+  .note-tools button,
+  .file-tools button,
+  .zoom-controls button {
+    padding-inline: 7px;
+  }
+}
+@container (width < 420px) {
+  .photo-comparison {
+    grid-template-columns: 1fr;
+  }
+  .profile {
+    padding-inline: 8px;
+  }
+  .profile b {
+    font-size: 15px;
+  }
+  .profile img,
+  .profile .portrait {
+    width: 36px;
+    height: 36px;
+  }
+  .post-info,
+  .post-info small {
+    font-size: 12px;
+  }
+  .note-tools button {
+    padding-inline: 6px;
+  }
+  .file-actions,
+  .zoom-controls {
+    font-size: 13px;
+    gap: 2px;
+    padding-inline: 2px;
+  }
+  .file-actions button,
+  .zoom-controls button {
+    padding-inline: 5px;
+  }
 }
 .notebook {
   display: flex;
@@ -428,7 +717,7 @@
   }
   .note-tools button {
     min-height: 30px;
-    padding: 3px 10px;
+    padding-block: 3px;
   }
   .notebook textarea {
     min-height: 50px;
@@ -437,9 +726,6 @@
 @container (width > 720px) {
   .feed {
     padding-inline: max(10px, calc(50% - 335px));
-  }
-  .file-list {
-    grid-template-columns: repeat(auto-fit, 220px);
   }
   .thread {
     padding: 20px 35px;

@@ -120,9 +120,25 @@ test("an interrupted live reply becomes one unread local reply and keeps the dra
   const release = new Promise<void>((resolve) => {
     finishRequest = resolve;
   });
-  await page.route("**/api/gemini", async (route) => {
-    if (route.request().method() === "GET")
-      return route.fulfill({ json: { enabled: true } });
+  await page.route("**/api/play*", async (route) => {
+    if (route.request().url().includes("?result="))
+      return route.fulfill({ status: 404, json: {} });
+    if (
+      route.request().method() === "GET" ||
+      route.request().postDataJSON()?.action
+    )
+      return route.fulfill({
+        json: {
+          enabled: true,
+          battery: {
+            energy: 100,
+            available: true,
+            canGenerate: true,
+            canCall: true,
+            retryAt: null,
+          },
+        },
+      });
     requests++;
     await release;
     await route
@@ -132,7 +148,7 @@ test("an interrupted live reply becomes one unread local reply and keeps the dra
   try {
     await start(page);
     await button(page, "Settings").click();
-    await page.getByRole("checkbox", { name: /Use Gemini/ }).check();
+    await page.getByRole("checkbox", { name: /Use live replies/ }).check();
     await button(page, "Close Settings").click();
     const draft = page.getByLabel("Your reply");
     await draft.fill("Hey there!");

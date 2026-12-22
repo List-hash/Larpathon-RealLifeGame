@@ -204,6 +204,39 @@
   box-shadow: none;
   width: auto;
 }
+@media (hover: hover) and (min-width: 851px) {
+  .task[data-open="true"]::after {
+    content: attr(aria-label) "  ·  " attr(data-preview);
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    z-index: 6;
+    max-width: 240px;
+    padding: 9px 12px;
+    box-shadow:
+      var(--rise),
+      3px 3px #29213b4f;
+    color: var(--ink);
+    background: #fffee6;
+    border: 1px solid var(--ink);
+    font-size: 14px;
+    font-weight: normal;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 0.1s 0.4s,
+      visibility 0s 0.4s;
+  }
+  .task[data-open="true"]:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+  }
+}
 .task:where([data-open="false"]) span {
   display: none;
 }

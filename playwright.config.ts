@@ -5,9 +5,6 @@ const baseURL = "http://127.0.0.1:4173";
 export default defineConfig({
   testDir: "./tests",
   use: { baseURL },
-  webServer: {
-    env: { GEMINI_API_KEY: "" },
-    command: "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
-    url: baseURL,
-  },
+  globalSetup: "./tests/start-server.ts",
+  workers: 4,
 });
