@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <title>Nightbus</title>
+  <path fill="#8164ae" d="M0 0h32v32H0z"/>
+  <path fill="#ffdc83" d="M15 5h4v2h-3v2h-2v6h2v3h3v1h6v-1h2v3h-3v3h-3v2h-9v-2H9v-3H7V11h2V8h3V6h3zM23 7h1v2h2v1h-2v2h-1v-2h-2V9h2z"/>
+</svg>

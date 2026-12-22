@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: "./tests",
   use: { baseURL },
   webServer: {
+    env: { GEMINI_API_KEY: "" },
     command: "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
     url: baseURL,
   },

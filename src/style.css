@@ -17,14 +17,19 @@ body {
     linear-gradient(#211b50, #514294 36%, #784f9c 59%, #d57fa5 71%, #ffa389 80%);
 }
 
-main {
+#title {
   display: grid;
   justify-items: center;
   text-align: center;
   padding: 2rem 0.75rem max(2rem, 14svh);
 }
 
-main img {
+#title[hidden],
+#game:empty {
+  display: none;
+}
+
+#title img {
   width: clamp(3.5rem, 10svh, 6rem);
   height: auto;
 }
@@ -53,7 +58,20 @@ h1 {
   text-shadow: 0 2px 2px #271a4f;
 }
 
-button {
+.title-actions {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+
+#instructions {
+  background: var(--paper);
+  box-shadow:
+    inset 0 -4px #e4b9c5,
+    0 5px var(--ink);
+}
+
+.big-button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -72,11 +90,13 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+.big-button:hover,
+#instructions:hover {
   background: #ffc6ce;
 }
 
-button:active {
+.big-button:active,
+#instructions:active {
   translate: 0 3px;
   box-shadow: 0 2px var(--ink);
 }
@@ -116,12 +136,21 @@ dialog button:focus-visible {
   outline-color: var(--ink);
 }
 
+@media (max-width: 34rem) {
+  .title-actions {
+    flex-direction: column;
+  }
+  .big-button {
+    min-width: 14.5rem;
+  }
+}
+
 @media (max-height: 30rem) {
-  main {
+  #title {
     padding-block: 1rem 15svh;
   }
 
-  main img {
+  #title img {
     width: 2.75rem;
   }
 

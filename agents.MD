@@ -15,10 +15,11 @@ The owner wants changes committed and pushed directly to `main` after each compl
 ## Development
 
 - Use npm and keep `package-lock.json` in sync with `package.json`. Keep credentials, local settings, test output, and build artifacts out of Git.
-- The client uses Vite, strict TypeScript, HTML, and CSS. Prefer native browser controls for accessible dialogs and buttons.
-- Keep story text and choice data separate from rendering as the game grows. Make conversation transitions deterministic and test both endings and replay when implementing them.
+- The client uses Vite, strict TypeScript, Preact, HTML, and CSS. Prefer native browser controls for accessible dialogs and buttons.
+- Keep story data in `src/stories.ts` and outcome rules in `src/game.ts`. Test both endings and replay. Preserve the written version of every night when Gemini is unavailable.
+- Keep Gemini calls in `server/`. Never copy the API key into client code, a `VITE_` variable, logs, fixtures or the tracked `.env.example`. Keep tests independent of live credentials.
 - Preserve the core rule. The friend opening up is a win. The friend leaving the chat is a loss. Viewing history should never advance the conversation.
-- Update the README when setup or shipped features change. Keep product decisions in the PRD.
+- Update the README when setup or shipped features change. Keep product decisions in the PRD and optional experiments in `IDEAS.md`.
 
 ## Checks
 

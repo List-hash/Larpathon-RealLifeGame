@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" shape-rendering="crispEdges">
+  <title>The Lantern after the show</title>
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#2a2047"/><stop offset="1" stop-color="#944261"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffdd76" stop-opacity=".86"/><stop offset="1" stop-color="#ff7955" stop-opacity="0"/>
+    </radialGradient>
+    <g id="bulb">
+      <circle r="10" fill="url(#glow)"/><path fill="#fff298" d="M-1-2h2v1h1v3h-1v1h-2V2h-1v-3h1z"/>
+    </g>
+    <path id="chair" fill="#271835" d="M-13 0h26v26H9V9H-9v17h-4z"/>
+  </defs>
+  <path fill="url(#wall)" d="M0 0h160v90H0z"/>
+  <path fill="#74314b" d="M0 0h37v16h-4v11h-6v8h-5v7h-5v8h4v16H0zM125 0h35v64h-14V48h3V29h-7V18h-10V9h-7z"/>
+  <path fill="#481e41" d="M0 0h12v26H9v18h4v20H0zM19 0h9v18h-5v11h-5v8h-3V23h4zM145 0h15v59h-7V23h-4v-8h-4z"/>
+  <path fill="#ffb65e" d="M6 39h13v3H6zM146 34h14v3h-14z"/>
+  <path fill="#381e40" d="M22 42h18v21H22zM93 28h20v30H93z"/>
+  <path fill="#d47c67" d="M24 44h14v17H24zM95 30h16v26H95z"/>
+  <path fill="#412352" d="M96 31h14v24H96zM25 45h12v15H25z"/>
+  <path fill="#ffd47e" d="M101 36h1v4h3v1h-3v4h-1v-4h-3v-1h3zM106 34h1v2h-1zM105 49h2v2h-2zM29 50h4v4h-4z"/>
+  <path fill="#ffbd78" opacity=".22" d="M58 -2h20l22 69H32z"/>
+  <ellipse fill="url(#glow)" cx="67" cy="55" rx="39" ry="38"/>
+  <path fill="#34182e" d="M0 64h160v26H0z"/>
+  <path fill="#9a4754" d="M0 64h160v6H0z"/>
+  <path fill="#ea9465" d="M0 64h160v1H0zM0 70h160v1H0z"/>
+  <path fill="#2a1637" d="M40 58h13v2H40zM41 60h2v9h-2zM50 60h2v9h-2zM67 37h2v29h-2zM61 66h14v2H61zM65 34h9v4h-9z"/>
+  <path fill="#ffd67c" d="M63 33h5v1h1v4h-1v1h-5v-1h-1v-4h1z"/>
+  <path fill="#443154" d="M62 36h7v2h-7z"/>
+  <path fill="#ffcf75" d="M66 39h1v25h-1zM44 56h4V41h2v17h-6z"/>
+  <path fill="#c26549" d="M42 46h7v4h3v6h-2v2h-8v-2h-2v-6h2z"/>
+  <path fill="#331937" d="M44 49h4v4h-4z"/>
+  <path d="M-4 1Q40 28 83 10T165 3M-2 -3Q91 47 166 0" stroke="#301934" fill="none"/>
+  <use href="#bulb" x="10" y="8"/><use href="#bulb" x="27" y="13"/>
+  <use href="#bulb" x="47" y="15"/><use href="#bulb" x="66" y="14"/>
+  <use href="#bulb" x="83" y="10"/><use href="#bulb" x="98" y="5"/>
+  <use href="#bulb" x="66" y="21"/><use href="#bulb" x="84" y="22"/>
+  <use href="#bulb" x="103" y="21"/><use href="#bulb" x="124" y="17"/>
+  <use href="#bulb" x="143" y="11"/><use href="#bulb" x="157" y="6"/>
+  <circle cx="130" cy="51" r="36" fill="url(#glow)"/>
+  <path fill="#271835" d="M128 38h2v36h-2zM124 72h11v2h-11zM112 74h48v4h-48zM139 77h5v13h-5z"/>
+  <path fill="#fff09b" d="M123 39h12v3h2v6h2v3h-20v-3h2v-6h2z"/>
+  <path fill="#ffb255" d="M119 49h20v2h-20zM114 73h46v1h-46z"/>
+  <use href="#chair" x="17" y="61"/><use href="#chair" x="55" y="73"/>
+  <use href="#chair" x="103" y="60"/>
+  <path fill="#ffcc79" d="M90 59h26v1H90zM91 61h19v1H91z"/>
+  <path fill="#b73363" d="M96 61h3v-3h10v3h4v12h-2v9h-7V69h-2v7h-7z"/>
+  <path fill="#ff8aae" d="M97 59h2v-2h8v2h3v5h-2v15h-5V65h-2v8h-6V63h2z"/>
+  <path fill="#ffdfbd" d="M97 68h4v2h-5v-2zM103 75h5v2h-5zM99 58h7v1h-7z"/>
+  <path fill="#1c162e" d="M0 83h33v-2h9v9H0zM73 84h52v6H73zM133 82h27v8h-27z"/>
+  <path fill="#ce7057" d="M0 82h33v1H0zM74 83h51v1H74z"/>
+</svg>

@@ -9,6 +9,8 @@ test("the guide opens with the keyboard and returns focus on Escape", async ({
   const guide = page.getByRole("dialog", { name: "How to play" });
 
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Start game" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(instructions).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(guide).toBeVisible();

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <title>Notes</title>
+  <path fill="#271942" d="M5 3h22v2h2v24h-2v2H5v-2H3V5h2z"/>
+  <path fill="#dd925c" d="M5 5h22v23H5z"/>
+  <path fill="#ffe194" d="M5 6h22v14h-6v6H5z"/>
+  <path fill="#fff9d7" d="M5 6h22v4H5zM21 20h6v2h-2v2h-2v2h-2z"/>
+  <path fill="#382449" d="M8 1h3v7H8zM15 1h3v7h-3zM22 1h3v7h-3z"/>
+  <path fill="#b87162" d="M9 13h14v2H9zM9 18h10v2H9z"/>
+</svg>

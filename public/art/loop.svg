@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <title>Loop</title>
+  <path fill="#271942" d="M6 2h20v2h3v3h2v18h-2v3h-3v2H6v-2H3v-3H1V7h2V4h3z"/>
+  <path fill="#e86493" d="M6 4h20v2h3v18h-3v3H6v-3H3V6h3z"/>
+  <path fill="#ffabbc" d="M6 4h20v2h3v13H3V6h3z"/>
+  <path fill="#ffe8ce" d="M6 4h20v2H6zM23 8h3v3h-3zM9 10h3V8h8v2h2v3h2v6h-2v2h-2v2h-8v-2H9v-3H8v-6h1z"/>
+  <path fill="#5c417e" d="M12 12h2v-2h5v2h2v7h-2v2h-6v-2h-2v-6h1z"/>
+  <path fill="#bd99f9" d="M13 14h2v-2h3v3h-2v2h-3z"/>
+</svg>

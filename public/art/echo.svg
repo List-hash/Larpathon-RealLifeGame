@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" shape-rendering="crispEdges">
+  <title>Mira’s demo tape</title>
+  <defs>
+    <linearGradient id="desk" x2=".2" y2="1">
+      <stop stop-color="#594c97"/><stop offset=".55" stop-color="#a7679e"/><stop offset="1" stop-color="#e59699"/>
+    </linearGradient>
+    <g id="spool">
+      <circle r="8" fill="#fbb9bc"/><circle r="6" fill="#543461"/>
+      <path fill="#e2d6f3" d="M-2 -6h4v3h-4zM-2 3h4v3h-4zM-6 -2h3v4h-3zM3 -2h3v4H3z"/>
+    </g>
+    <path id="star" fill="#ffe69e" d="M-1 -5h2v4h3v2H1v4h-2V1h-3v-2h3z"/>
+  </defs>
+  <path fill="url(#desk)" d="M0 0h160v90H0z"/>
+  <path fill="#ffa397" opacity=".45" d="M0 24l43 66H10L0 74zM10 0h20l60 90H70zM38 0h7l60 90h-7z"/>
+  <path stroke="#372b57" fill="none" stroke-width="3" d="M15 44c-4 49 39 14 39 50M136 50c-8 47 20 20 20 4s-26 15-11 38"/>
+  <path stroke="#2c2146" stroke-width="12" fill="none" d="M5 44C-16 -33 171 -45 153 40"/>
+  <path fill="#473864" d="M0 27h10v-6h8v13h4v16H9v-4H0zM160 23h-10v-5h-8v7h-4v24h13v-4h9z"/>
+  <path fill="#b6b4ef" d="M0 27h6v3h3v11H0zM12 23h6v7h2v11h2v5h-6v-8h-2V29h-2zM160 25h-4v3h-4v13h8zM143 21h6v6h-2v8h-2v10h-6V32h2v-6h2z"/>
+  <g transform="translate(78 45) rotate(-7)">
+    <rect x="-47" y="-28" width="94" height="62" rx="4" fill="#381e4e"/>
+    <rect x="-45" y="-27" width="90" height="56" rx="3" fill="#eb5989"/>
+    <path fill="#ffabbb" d="M-45 -26h90v49h-90z"/>
+    <path fill="#fff2da" d="M-41 -22h82v33h-82z"/>
+    <path fill="#f5b863" d="M-41 2h82v4h-82z"/>
+    <path fill="#fb7b89" d="M-41 6h82v5h-82z"/>
+    <path fill="#605281" d="M-36 -15h32v1h-32zM-36 -18h21v1h-21z"/>
+    <path fill="#e44d70" d="M-4 -20h3v1h2v-1h3v4h-2v2h-4v-2h-2z"/>
+    <path fill="#eab6b1" d="M-29 -11h57v21h-57z"/>
+    <path fill="#41224a" d="M-28 -10h56V9h-56z"/>
+    <use href="#spool" x="-19"/><use href="#spool" x="19"/>
+    <path fill="#997dbe" d="M-8 -5H8V4H-8z"/>
+    <path fill="#392447" d="M-4 -5H2V4H-4z"/>
+    <path fill="#b63771" d="M-26 28l4 -12h44l4 12z"/>
+    <path fill="#512a54" d="M-18 21h4v4h-4zM14 21h4v4h-4z"/>
+    <path fill="#5c458a" d="M26 -14h2v-5h2v-2h6v2h2v5h2v10H26z"/>
+    <path fill="#fff1cc" d="M30 -14v-4h6v4z"/>
+    <path fill="#ffce71" d="M28 -12h10v6H28z"/>
+    <path fill="#623151" d="M32 -11h2v4h-2z"/>
+  </g>
+  <use href="#star" x="38" y="13"/><use href="#star" x="24" y="63"/>
+  <use href="#star" x="128" y="71"/><use href="#star" x="141" y="9"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <title>The Lantern</title>
+  <path fill="#ffb1a1" d="M0 0h32v32H0z"/>
+  <path fill="#643350" d="M6 11h20v2h2v7h-4v2h-3v2H9v-2H7v-3H6zM4 25h23v2H4zM10 5h2v4h-2zM16 4h2v5h-2z"/>
+  <path fill="#fff6e1" d="M8 13h14v7h-2v2H10v-2H8zM24 14h2v4h-2z"/>
+  <path fill="#e75172" d="M11 15h3v1h2v-1h3v3h-2v1h-1v1h-2v-1h-1v-1h-2z"/>
+</svg>

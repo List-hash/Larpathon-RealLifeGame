@@ -16,11 +16,16 @@
     "test": "playwright test"
   },
   "dependencies": {
-    "@fontsource/jersey-10": "^5.3.1"
+    "@fontsource/jersey-10": "^5.3.1",
+    "@google/genai": "^3.12.0",
+    "lucide-preact": "^1.95.0",
+    "preact": "^11.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
     "typescript": "~7.1.2",
     "vite": "^8.4.5"
   }

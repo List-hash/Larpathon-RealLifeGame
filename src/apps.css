@@ -1,0 +1,374 @@
+.companion {
+  margin-bottom: 4vh;
+  max-height: 94%;
+}
+.loop .bar {
+  background: #ffb5c6;
+}
+.files .bar {
+  background: #a8dfeb;
+}
+.notes .bar {
+  background: #ffdc94;
+}
+.app-body {
+  overflow: auto;
+}
+.profile > small {
+  margin-left: auto;
+}
+.profile img {
+  width: 2.65rem;
+  height: 2.65rem;
+}
+.photo {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-block: 2px solid var(--ink);
+  position: relative;
+  background: #544280;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.inspection .spot {
+  position: absolute;
+  width: 2.15rem;
+  height: 2.15rem;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 2px white;
+  color: white;
+  background: #32224bbf;
+}
+.inspection .spot:hover,
+.inspection .spot[aria-pressed="true"] {
+  background: #ffdb88;
+  color: var(--ink);
+}
+.desktop .inspection .spot:focus-visible {
+  outline-color: #ffdb88;
+  outline-offset: 4px;
+}
+.feed-print img {
+  transform: scale(1.22);
+  transform-origin: center top;
+}
+.app-body .caption {
+  padding: 1rem 1.1rem 0.65rem;
+}
+.app-body .comments {
+  margin: 0 1.1rem 0.9rem;
+  color: #694797;
+  font-size: 0.95rem;
+  padding-block: 0.25rem;
+}
+.comments[aria-expanded="true"] .arrow {
+  rotate: 90deg;
+}
+.comment,
+.file-details,
+.notebook {
+  padding: 1rem 1.15rem 1.3rem;
+}
+.comment {
+  background: #ffedf1;
+  border-top: 1px solid var(--border);
+}
+.comment .save,
+.file-details .save {
+  margin-top: 0.8rem;
+}
+.path {
+  font-weight: 600;
+  font-size: 0.86rem;
+  background: #e6f2ff;
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem;
+  gap: 0.4rem;
+}
+.path .icon-button {
+  margin-left: 0;
+  padding: 0.32rem;
+}
+.file-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+.file-list button {
+  position: relative;
+  padding: 0.7rem 0.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.file-list img {
+  width: 90%;
+  border: 2px solid;
+  padding: 3px;
+  background: white;
+}
+.file-list svg:first-child {
+  width: 100%;
+  color: #705a94;
+}
+.file-list svg:nth-child(2) {
+  position: absolute;
+  top: 1.2rem;
+  right: 14%;
+  background: #fff9ff;
+  border-radius: 0.3rem;
+}
+.file-details p,
+.note p {
+  margin-top: 0.25rem;
+}
+.notebook {
+  background: #fff4ce;
+}
+.notebook h2 {
+  font-size: 2rem;
+  text-align: left;
+}
+.notebook > p {
+  margin: 0.2rem 0 0.9rem;
+  font-size: 0.9rem;
+}
+.connection {
+  padding: 0.8rem;
+  border: 1px solid #baa57a;
+  background: #fffbee;
+  border-radius: 0.55rem;
+  margin-bottom: 0.9rem;
+}
+.connection small {
+  margin-top: 0.5rem;
+}
+.note {
+  padding: 0.85rem 0.2rem;
+  border-top: 1.5px dashed #baa57a;
+}
+.note button {
+  margin-top: 0.35rem;
+  color: #5c397f;
+  min-height: 1.9rem;
+}
+.file-list button:hover {
+  background: #e6f2ff;
+  border-color: #8f88b0;
+}
+.note button:hover,
+.prompt button:hover,
+.app-body .comments:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1000px) {
+  .workspace,
+  .workspace.paired {
+    padding-inline: 1.3vw;
+    gap: 1.2vw;
+  }
+  .workspace.paired {
+    grid-template-columns: 5.2rem minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .solo .messenger {
+    margin: 0;
+  }
+  .desktop {
+    font-size: 15px;
+  }
+}
+@media (max-width: 850px) {
+  .desktop {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .system-bar {
+    padding: 0 0.75rem;
+    gap: 0.6rem;
+    min-height: 2.65rem;
+  }
+  .help span,
+  .system-bar time span,
+  .system-bar > svg {
+    display: none;
+  }
+  .brand {
+    font-size: 1.6rem;
+    gap: 0.35rem;
+  }
+  .brand img {
+    width: 24px;
+    height: auto;
+  }
+  .system-bar .night-menu {
+    gap: 0.2rem;
+  }
+  .workspace,
+  .workspace.paired {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 0.9rem 0 0;
+    gap: 1.15rem;
+  }
+  .paired .messenger {
+    display: none;
+  }
+  .workspace .window {
+    grid-row: 1;
+    margin: 0 auto;
+    max-height: 100%;
+    width: min(95%, 560px);
+  }
+  .companion {
+    align-self: start;
+    min-height: min(100%, 24rem);
+  }
+  .dock {
+    margin: 0;
+    align-self: end;
+    display: flex;
+    gap: 0;
+    justify-content: space-evenly;
+    background: #221736f2;
+    border-top: 1px solid #967aa5;
+    padding: 0.25rem 0.15rem max(0.25rem, env(safe-area-inset-bottom));
+  }
+  .dock button {
+    flex: 1;
+    max-width: 7rem;
+    padding: 0.2rem 0.1rem;
+    font-size: 0.8rem;
+    gap: 0.22rem;
+  }
+  .dock img {
+    width: 2rem;
+    height: 1.8rem;
+  }
+  .badge {
+    right: 18%;
+    top: 0;
+  }
+  .contact,
+  .profile {
+    padding: 0.52rem 0.8rem;
+  }
+  .portrait {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .contact h2 {
+    font-size: 1.65rem;
+  }
+  .thread {
+    padding: 0.7rem 0.8rem;
+  }
+  .thread .bubble {
+    max-width: 92%;
+  }
+  .composer {
+    padding: 0.7rem 0.8rem 0.85rem;
+  }
+  .desktop .line {
+    font-size: 0.9rem;
+    padding: 0.5rem 0.65rem;
+  }
+  .bar {
+    height: 2.38rem;
+    font-size: 1.55rem;
+    padding-inline: 0.75rem;
+  }
+  .draft input {
+    font-size: 16px;
+  }
+}
+@media (max-height: 660px) {
+  .contact,
+  .profile {
+    padding-block: 0.35rem;
+  }
+  .thread {
+    padding-block: 0.35rem;
+  }
+  .thread .bubble {
+    padding: 0.35rem 0.65rem;
+    margin-block: 0.35rem;
+  }
+  .stamp {
+    margin: 0.2rem 0 0.5rem;
+  }
+  .composer {
+    padding-block: 0.45rem 0.6rem;
+    max-height: 47%;
+  }
+  .workspace {
+    padding-top: 0.45rem;
+    gap: 0.75rem;
+  }
+  .dock {
+    gap: 0.2rem;
+    max-height: 100%;
+    overflow: auto;
+  }
+  .dock img {
+    height: 1.45rem;
+  }
+  .bar {
+    height: 2rem;
+  }
+  .bar .clue-count,
+  .bar .close {
+    padding-block: 0.1rem;
+  }
+  .desktop .line {
+    padding: 0.4rem 0.55rem;
+  }
+  .replies {
+    gap: 0.38rem;
+  }
+}
+@media (max-height: 460px) {
+  .desktop {
+    min-height: 460px;
+  }
+  .workspace {
+    padding-bottom: 0;
+  }
+  .thread {
+    min-height: 6rem;
+  }
+  .composer {
+    max-height: 40%;
+  }
+  .contact .portrait {
+    width: 2rem;
+    height: 2rem;
+  }
+  .contact h2 {
+    font-size: 1.3rem;
+  }
+}
+@media (max-width: 370px) {
+  .system-bar {
+    gap: 0.3rem;
+    font-size: 0.8rem;
+  }
+  .brand img {
+    display: none;
+  }
+  .dock button {
+    font-size: 0.74rem;
+  }
+  .desktop .action {
+    padding: 0.44rem 0.6rem;
+  }
+}
