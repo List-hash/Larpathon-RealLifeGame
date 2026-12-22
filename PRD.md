@@ -44,7 +44,7 @@ Messages opens first and remains the heart of the game. Players decide where to 
 
 ### Call a friend
 
-**Texts can be reread. Calls rely on memory.** Select the phone icon in any friend’s conversation to speak with them in real time. The friend answers aloud in character. Players can ask follow-up questions, interrupt gently, correct a misunderstanding or ask someone to repeat a name. An entire game can be played by voice without typing a reply.
+**Texts can be reread. Calls rely on memory.** Select the phone icon in any friend’s conversation to speak with them in real time. The friend answers aloud in character. Players can ask follow-up questions, interrupt gently, correct a misunderstanding or ask someone to repeat a name. While voice is available, players can reach an ending without typing a reply.
 
 Before the first call, explain that the microphone sends speech to the AI service during the call. Give the player a chance to open Notes first.
 
@@ -74,12 +74,47 @@ A friend can be honestly mistaken. A public post, a forwarded photo or something
 
 - Respond to what the player means in context. “I’ll fix it” can be reassuring after a missed credit or alarming if the friend fears public attention.
 - Let players recover from a bad guess by listening, correcting themselves or respecting a boundary. An ambiguous line should invite clarification. Repeatedly ignoring a clear request to stop can make the friend leave.
-- Recognize insight even when the player never opened the relevant file. A thoughtful question can work. A correct accusation can still hurt. Avoid a visible score, a fixed apology sequence or a required number of clues.
+- Recognize insight even when the player never opened the relevant file. A thoughtful question can work. A correct accusation can still hurt. Keep the friend’s trust private. Avoid a fixed apology sequence or a required number of clues.
 - Only the central friend’s disclosure or departure ends the run. Closing a window, another friend going offline, a pause or a connection failure has no effect on the outcome.
+
+## Proposed Social Battery
+
+Put a battery icon and a number in the desktop taskbar. The player starts with **100 energy** shared across all friends. The bar measures access to live AI. It has no effect on anyone’s feelings or the ending. Players can switch to local text early to save energy for a call.
+
+### Starting values for playtesting
+
+| Activity                                                                  | Energy spent                                                                 |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Generate a fresh scenario through Gemini                                  | 10 once the game opens                                                       |
+| Receive an AI text reply from any friend                                  | 5 per reply, even if the player sent several short messages together         |
+| Talk on a live call                                                       | 1 per 5 seconds of speech from either side, counting overlapping speech once |
+| Browse files, inspect photos, read old chats, use Notes or pause to think | Free                                                                         |
+| Start a prepared scenario, continue a save or use local text              | Free                                                                         |
+
+Show the cost before starting a new game or sending a message. During calls, show the remaining speech time. At **20 energy**, tell the player they have four live text replies or about one minute and forty seconds of speech left. Allow silence for note-taking. Pause the audio stream during long silences and offer a visible Resume button.
+
+Try restoring **5 energy every 5 minutes** without live AI use, including time away, up to 100. Keep one server-side balance across windows, reloads, replays and new games. Show the next refill time. Energy is a game mechanic. Tune the values after measuring how much text and speech a typical playthrough needs.
+
+### When live AI is unavailable
+
+**At zero, the game continues.** If the next action costs more than the remaining balance, offer local play before sending it. Stop opening new Gemini requests at zero. Warn before the end of a call, release the microphone and offer to continue in Messages. Keep the same story, relationships, notes and drafts. Calls stay unrecorded.
+
+> Live replies are paused. You can keep chatting by text or look around your desktop. Your progress is safe.
+
+Each scenario needs a local dialogue path for every friend. Use the same facts and relationship state with a smaller set of written reactions. Keep free typing. When the local game cannot interpret a message, let the friend ask for clarification without penalizing the player. Both endings must remain reachable. Let the player return to live AI when available, without resending old messages or reconstructing a call.
+
+### Protect the shared Gemini allowance
+
+Google applies [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) across the project. Depending on the model and tier, request frequency, input tokens and daily requests can each constrain play. A full player battery cannot guarantee available capacity.
+
+- Check the project’s [active limits in AI Studio](https://aistudio.google.com/rate-limit) before setting server limits. Enforce per-player and shared limits on request frequency, tokens, concurrent voice calls and daily usage. Set a spending ceiling. Switch to local play before exceeding a limit, leaving headroom for replies already in progress. Give ongoing conversations priority over generating new scenarios.
+- Reduce calls first. Prepare reusable story material, combine rapid messages to the same friend, send only relevant context and limit reply length. Keep browsing, typing indicators, Notes and idle desktop activity local.
+- Reserve energy and server capacity before starting work. Charge the player once per delivered result or actual speech. Release unused reservations on failure. Count provider usage separately even when delivery fails. Store usage totals without recording conversations.
+- If Gemini returns a rate-limit error, pause the affected service, respect any retry delay and avoid repeated requests. Offer local play immediately. Keep the remaining battery visible and explain that the service is temporarily unavailable. A refill alone cannot clear a project limit.
 
 ## A fresh situation every New Game
 
-Use Gemini to create a coherent history for the entire desktop before the first message. Give the player several plausible ways to uncover it. Every photo-based lead must match something visible in the actual image. If the story depends on a date, a face or a reflection that the image lacks, change the lead or the picture before play begins.
+Build one coherent history for the desktop before the first message. Use Gemini when available or assemble a fresh situation locally from compatible, prepared story elements. Give the player several plausible ways to uncover it. Every photo-based lead must match something visible in the actual image. If the story depends on a date, a face or a reflection that the image lacks, change the lead or the picture before play begins.
 
 1. **Choose the relationship and ordinary routine.** Two childhood friends take a picture every summer. Two bandmates always listen to the first mix together. Establish that rhythm in old chats and files.
 2. **Choose what changed.** Vary the incident, who was involved, what the upset friend thinks happened, and what they need now. Sometimes the player made a mistake. Sometimes nobody did.
@@ -134,5 +169,8 @@ All apps, contacts and files belong to the fictional desktop. The game needs no 
 - [ ] Arrange Files and Photos together, move Messages to a second display if available, then restore everything on one screen without losing progress.
 - [ ] Reach a win without collecting clues or using Notes. Recover from one misunderstanding. In a separate run, cross a stated boundary and see the friend leave.
 - [ ] Simulate a failed AI reply. Preserve the draft and situation, offer retry and prevent accidental duplicate sends.
+- [ ] Reach zero during a call. Verify the microphone closes, the relationship stays intact and the player can finish by typing. Start a fresh local game with zero energy.
+- [ ] Simulate a shared quota limit at full battery. Keep the balance intact, avoid retry loops and finish the same story locally. Restore live replies without duplicate messages.
+- [ ] Open two windows, send quick messages, reload and replay. Check that both windows share one balance and each successful AI interaction is charged only once.
 
 Additional possibilities are collected in [IDEAS.md](IDEAS.md).

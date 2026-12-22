@@ -73,6 +73,14 @@ If the player calls Jules and asks about the man in the picture, Jules can open 
 
 Afterward, ask what the player remembered, what they wrote down and whether they could keep up with the conversation while using Notes.
 
+## Try the last five energy points
+
+Use version C again. Give the player five energy and a private notepad. Explain that five points buy one live text reply or 25 seconds of speech. Let them choose whether to spend it on Ren, save it for Jules or stick with local text.
+
+When the battery empties, leave the pictures, messages and notes exactly where they were. Continue by text. If the player types “was that your grandad in the red shirt?”, Jules can still open up. If the player types “was it him?”, try “who do you mean?” and let them explain. The friend’s mood stays the same through the switch.
+
+Repeat with a full meter and a simulated service outage. Ask the player why live replies paused, whether they felt they had lost, and how they would finish the conversation. If they think Jules is angry because the battery ran out, change the desktop notification.
+
 ## Let the conversation change course
 
 These exchanges illustrate different ways the friend can respond. The lines are examples for a playtest. The player supplies every new message.
