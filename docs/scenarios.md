@@ -81,6 +81,32 @@ When the battery empties, leave the pictures, messages and notes exactly where t
 
 Repeat with a full meter and a simulated service outage. Ask the player why live replies paused, whether they felt they had lost, and how they would finish the conversation. If they think Jules is angry because the battery ran out, change the desktop notification.
 
+## Play a full story at zero
+
+Start with zero energy. Keep it at zero throughout this test. Use the pictures, posts and private conversations from one of the three versions above. Ren and Bea can still answer from their own perspectives. The player types freely. These are examples of Jules’s local reactions, never choices shown to the player.
+
+| Version | If the player notices…                       | A first reply from Jules                                                    | What might help Jules open up                                                      |
+| ------- | -------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| A       | Every sharp picture includes the whole group | “i like the group ones too. i just thought we’d do our usual one first”     | Ask what the two-person tradition meant, or offer to print a copy for each of you. |
+| B       | The reflection in the public photo           | “can you check who can see it? please don’t tag anyone”                     | Offer to take the post down quietly and let Jules decide what to tell the family.  |
+| C       | The man waving near the edge                 | “he always timed it so he’d be out of frame. guess he was a bit slow today” | Ask what it meant to catch him in this picture, or offer to keep the entire strip. |
+
+Use the corresponding disclosure above for a win. A player who misses the visual lead can still ask what made this picture worth keeping. If the meaning is unclear, Jules asks a question. If the player ignores a clear request for space and keeps demanding an answer, Jules can say “i asked you to stop. i’m going to leave now” and leave the chat.
+
+Run this twice from the title screen with the AI service unavailable. Finish once by listening and once by pushing past a boundary. Start a different prepared situation immediately. Neither run should require waiting, recharging or sending any message to Gemini.
+
+## Check the five usage rules
+
+| Test                                                                                   | Expected result                                                                                                           |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Send “wait”, “the guy in red”, “was that your grandad?” in quick succession.           | Three bubbles appear in order. Jules answers once. One successful AI request costs five energy.                           |
+| Message Ren between two texts to Jules.                                                | Each friend gets only their own messages and relevant context. Neither receives private notes or the other friend’s chat. |
+| Start a prepared game with zero energy and no provider access.                         | The desktop, clues, free typing, supporting friends, both endings and replay all work locally.                            |
+| Spend the last five points from two windows at the same instant.                       | Only one request gets the five points. The other turn resolves locally. Both windows show zero.                           |
+| Reach a shared limit with plenty of personal energy left.                              | The affected action finishes locally. The battery stays intact and the game never retries in a loop.                      |
+| Let an AI response arrive after the same turn has received a local answer.             | Ignore the late response. No duplicate message, extra charge or second change to the relationship occurs.                 |
+| Refresh, replay, restart the server and return after five minutes without live AI use. | The same player gets exactly one five-point refill. Opening another window cannot repeat the refill.                      |
+
 ## Let the conversation change course
 
 These exchanges illustrate different ways the friend can respond. The lines are examples for a playtest. The player supplies every new message.
