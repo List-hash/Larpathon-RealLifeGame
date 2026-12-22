@@ -6,9 +6,24 @@ export type Battery = {
   retryAt: number | null;
 };
 
+export type LiveIssue =
+  | "key"
+  | "access"
+  | "billing"
+  | "model"
+  | "quota"
+  | "busy"
+  | "timeout"
+  | "connection"
+  | "invalid"
+  | "request"
+  | "capacity"
+  | "offline";
+
 export type ServiceStatus = {
   enabled: boolean;
   gemini?: boolean;
+  issue?: LiveIssue;
   battery: Battery;
   cloud?: { url: string; key: string };
 };

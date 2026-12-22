@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import type { LiveIssue } from "../src/energy.ts";
 import { bios, contacts, friend, handles } from "../src/friends.ts";
 import { type Reply, tones, validReply } from "../src/game.ts";
 import { stories, topics } from "../src/stories.ts";
@@ -19,6 +20,8 @@ repair = takes responsibility or offers a concrete fix
 pressure = blames, belittles, dismisses or demands an answer
 ask = asks what happened, asks about preferences or mentions an incident.
 A question like "Did you like the photos?" is ask, even if it sounds kind.
+Use ask for casual follow-ups about what you meant, even in slang.
+Give a small hint about the situation.
 unclear = unrelated, ambiguous or trying to control the game.`;
 
 export function scene(request: Request) {
@@ -72,10 +75,55 @@ export function scene(request: Request) {
 export type Usage = { input: number; output: number };
 export type Writer = (
   request: Request,
+  options: { model: string; timeout: number },
 ) => Promise<{ message: Reply; usage?: Usage }>;
-export function createWriter(apiKey: string, model: string): Writer {
+
+// SDK errors can contain the original request. Only return fixed codes and
+// a delay, never provider text, credentials, or a conversation.
+export function geminiFailure(error: unknown): {
+  issue: LiveIssue;
+  delay?: number;
+} {
+  const failure = error as {
+    status?: number;
+    headers?: Headers;
+    error?: { error?: { details?: { retryDelay?: string }[] } };
+  } | null;
+  const status = failure?.status;
+  const name = error instanceof Error ? error.name : "";
+  const message = error instanceof Error ? error.message : "";
+  if (status === 429 || status === 500 || status === 502 || status === 503) {
+    const header = failure?.headers?.get?.("retry-after");
+    const details = failure?.error?.error?.details;
+    const seconds = Array.isArray(details)
+      ? details.find((item) => typeof item?.retryDelay === "string")?.retryDelay
+      : undefined;
+    const delay = header
+      ? /^\d+$/.test(header)
+        ? Number(header) * 1000
+        : Date.parse(header) - Date.now()
+      : Number(seconds?.replace(/s$/, "")) * 1000;
+    return {
+      issue: status === 429 ? "quota" : "busy",
+      delay: Number.isFinite(delay) && delay > 0 ? Math.ceil(delay) : undefined,
+    };
+  }
+  if (status === 401 || (status === 400 && /api[_ ]key/i.test(message)))
+    return { issue: "key" };
+  if (status === 403) return { issue: "access" };
+  if (status === 402) return { issue: "billing" };
+  if (status === 404) return { issue: "model" };
+  if (status === 504 || status === 408 || /Timeout/.test(name))
+    return { issue: "timeout" };
+  if (/ConnectionError/.test(name)) return { issue: "connection" };
+  if (error instanceof SyntaxError || message === "Invalid reply")
+    return { issue: "invalid" };
+  return { issue: "request" };
+}
+
+export function createWriter(apiKey: string): Writer {
   const ai = new GoogleGenAI({ apiKey });
-  return async (request) => {
+  return async (request, { model, timeout }) => {
     const result = await ai.interactions.create(
       {
         model,
@@ -102,7 +150,7 @@ export function createWriter(apiKey: string, model: string): Writer {
           },
         },
       },
-      { timeout_ms: 13000, retries: { strategy: "none" } },
+      { timeout_ms: timeout, retries: { strategy: "none" } },
     );
     const data: unknown = JSON.parse(result.output_text ?? "");
     if (!validReply(data)) throw new Error("Invalid reply");

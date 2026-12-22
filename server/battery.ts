@@ -150,7 +150,10 @@ function snapshot(
         (!voice || left.sessions > 0),
     );
   }
-  return { energy, restore, fits };
+  const canRetry = [personal, project].every(
+    (left) => left.rpm > 0 && left.rpd > 0,
+  );
+  return { energy, restore, fits, canRetry };
 }
 
 // All windows and server processes share one SQLite ledger. A row contains
@@ -299,6 +302,22 @@ export class BatteryBook {
           .prepare("INSERT OR REPLACE INTO voice VALUES(?,?,?)")
           .run(owner, session ?? id, now + voiceTimeout);
       return "started";
+    });
+  }
+
+  // A rejected attempt used a request slot. The existing reservation still
+  // covers the tokens and energy for the one reply we can deliver.
+  retryChat(owner: string, id: string) {
+    return this.transaction((now) => {
+      if (!this.current(owner, now).canRetry) return false;
+      const result = this.db
+        .prepare(
+          `INSERT OR IGNORE INTO usage (owner,id,action,at,input,spend,state,debt)
+         SELECT owner,id || ':retry',action,?,0,0,'cancelled',0 FROM usage
+         WHERE owner=? AND id=? AND action='chat' AND state='reserved'`,
+        )
+        .run(now, owner, id);
+      return result.changes === 1;
     });
   }
 

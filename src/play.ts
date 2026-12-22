@@ -24,6 +24,8 @@ type Action =
   | { action: "accept" | "cancel" | "end"; id: string }
   | { action: "voice"; id: string; session: string };
 
+type PlayResult = ServiceStatus & { variation?: Variation };
+
 let newest = 0;
 let current: ServiceStatus = { enabled: false, battery: empty };
 const changes = new EventTarget();
@@ -37,7 +39,7 @@ export async function play(
   action?: Action,
   signal?: AbortSignal,
   lookup?: string,
-) {
+): Promise<PlayResult | undefined> {
   const seq = ++newest;
   const token = cloudToken();
   const headers = new Headers();
@@ -60,9 +62,7 @@ export async function play(
       },
     );
     if (token !== cloudToken()) return;
-    const result = (await res.json()) as ServiceStatus & {
-      variation?: Variation;
-    };
+    const result = (await res.json()) as PlayResult;
     if (
       seq === newest &&
       result.battery &&
@@ -73,17 +73,23 @@ export async function play(
       publish({
         enabled: result.enabled,
         gemini: result.gemini ?? current.gemini,
+        issue: result.issue,
         cloud: result.cloud ?? current.cloud,
         battery: result.battery,
       });
       if (!action && !lookup) configureCloud(result.cloud);
     }
     if (res.ok) return result;
+    // A failed chat is always resolved locally, even if the response body
+    // contains dialogue. Preserve only the reason for the pause.
+    if (action && "move" in action && result?.issue)
+      return { ...current, issue: result.issue };
   } catch {
     if (seq === newest && !signal?.aborted && !lookup)
       publish({
         ...current,
         enabled: false,
+        issue: "offline",
         battery: { ...empty, energy: current.battery.energy },
       });
   }

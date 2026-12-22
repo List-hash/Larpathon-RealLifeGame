@@ -36,6 +36,17 @@
 .attach {
   padding: 5px 9px;
 }
+.composer small.live-pause {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.live-pause button {
+  padding: 5px 9px;
+  font-size: 14px;
+}
 .attachment .photo,
 .photo-picker .photo {
   width: 68px;

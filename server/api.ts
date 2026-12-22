@@ -1,10 +1,23 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
+import { setTimeout as wait } from "node:timers/promises";
 import type { Connect } from "vite";
-import type { ServiceStatus } from "../src/energy.ts";
+import type { LiveIssue, ServiceStatus } from "../src/energy.ts";
 import { BatteryBook, deliveryWindow, limits, tokens } from "./battery.ts";
-import { createWriter, scene, type Usage, type Writer } from "./gemini.ts";
-import { actionSchema, answer, identifier, variation } from "./scenes.ts";
+import {
+  createWriter,
+  geminiFailure,
+  scene,
+  type Usage,
+  type Writer,
+} from "./gemini.ts";
+import {
+  actionSchema,
+  answer,
+  identifier,
+  type Request,
+  variation,
+} from "./scenes.ts";
 
 type Cloud = NonNullable<ServiceStatus["cloud"]>;
 
@@ -61,11 +74,7 @@ async function identity(cloud: Cloud | undefined, authorization: string) {
 
 function configuredWriter(env: Record<string, string>) {
   const key = env.GEMINI_API_KEY?.trim();
-  if (key)
-    return createWriter(
-      key,
-      env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite",
-    );
+  if (key) return createWriter(key);
 }
 
 export function playApi(
@@ -73,6 +82,42 @@ export function playApi(
   writer: Writer | undefined = configuredWriter(env),
 ) {
   let retryAfter = 0;
+  let cooldown: LiveIssue = "quota";
+  const primary = env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite";
+  const backup = env.GEMINI_FALLBACK_MODEL?.trim() || primary;
+  let primaryBusyUntil = 0;
+
+  async function writeChat(
+    write: Writer,
+    request: Request,
+    canRetry: () => boolean,
+  ) {
+    const timeout = 13_000;
+    const deadline = Date.now() + timeout;
+    const model = Date.now() < primaryBusyUntil ? backup : primary;
+    try {
+      return await write(request, { model, timeout });
+    } catch (error) {
+      const failure = geminiFailure(error);
+      if (
+        model === primary &&
+        (failure.issue === "busy" || failure.issue === "timeout")
+      )
+        primaryBusyUntil = Date.now() + 60_000;
+      // Retry only an explicit rejection. A timeout may already have run.
+      const delay = Math.max(500, failure.delay ?? 0);
+      if (failure.issue !== "busy" || Date.now() + delay + 2000 > deadline)
+        throw error;
+      await wait(delay);
+      if (Date.now() < retryAfter || Date.now() >= deadline || !canRetry())
+        throw error;
+      return write(request, {
+        model: backup,
+        timeout: Math.max(1, deadline - Date.now()),
+      });
+    }
+  }
+
   const cloud = publicCloud(env);
   let book: BatteryBook | undefined;
   function storage() {
@@ -149,7 +194,13 @@ export function playApi(
           battery.available = false;
           battery.retryAt = Math.max(retryAfter, battery.retryAt ?? 0);
         }
-        send(code, { enabled: true, gemini: !!writer, battery, ...result });
+        send(code, {
+          enabled: true,
+          gemini: !!writer,
+          battery,
+          issue: retryAfter > Date.now() ? cooldown : undefined,
+          ...result,
+        });
       };
       const now = Date.now();
       for (const [key, value] of ready)
@@ -189,7 +240,9 @@ export function playApi(
               Math.ceil(Buffer.byteLength(JSON.stringify(scene(request))) / 2)
             : tokens(JSON.stringify(request));
       const state = ledger.reserve(owner, id, kind, input);
-      if (state !== "started") return reply(state === "blocked" ? 429 : 409);
+      if (state === "blocked")
+        return reply(429, kind === "chat" ? { issue: "capacity" } : {});
+      if (state !== "started") return reply(409);
       try {
         let result: object;
         let usage: Usage | undefined;
@@ -199,7 +252,11 @@ export function playApi(
           result = { variation: variation(request.night, index) };
           rotations.set(group, index + 1);
         } else if (writer) {
-          const generated = await writer(request);
+          const generated = await writeChat(
+            writer,
+            request,
+            () => !res.destroyed && ledger.retryChat(owner, id),
+          );
           result = generated.message;
           usage = generated.usage;
         } else {
@@ -216,16 +273,22 @@ export function playApi(
         ready.set(key, { until: now + deliveryWindow, result });
         return reply(200, result);
       } catch (error) {
-        if (
-          writer &&
-          kind === "chat" &&
-          (error as { status?: number })?.status === 429
-        )
-          retryAfter = Date.now() + 60_000;
+        let issue: LiveIssue | undefined;
+        if (writer && kind === "chat") {
+          const failure = geminiFailure(error);
+          issue = failure.issue;
+          if (issue === "quota" || (issue === "busy" && failure.delay)) {
+            const until = Date.now() + (failure.delay ?? 60_000);
+            if (until > retryAfter) {
+              retryAfter = until;
+              cooldown = issue;
+            }
+          }
+        }
         ledger.finish(owner, id, 0);
         ledger.settle(owner, id, "cancel");
         ready.delete(key);
-        return reply(503);
+        return reply(issue === "quota" ? 429 : 503, { issue });
       }
     } catch {
       // Fail closed. The client retains its last balance and local dialogue.

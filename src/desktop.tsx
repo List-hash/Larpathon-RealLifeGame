@@ -26,7 +26,7 @@ import { Apps, initialAppState } from "./apps";
 import { BatteryButton, BatteryPanel } from "./battery";
 import { Chat } from "./chat";
 import { signedIn, subscribeCloud, syncCloud } from "./cloud";
-import type { Battery, Variation } from "./energy";
+import type { Battery, LiveIssue, Variation } from "./energy";
 import type { Contact } from "./friends";
 import { fileView, folderName, initialFiles } from "./library";
 import message from "./message.svg";
@@ -116,9 +116,15 @@ function Desktop() {
   const [session, setSession] = useState<Session | null>(null);
   const [dialog, show] = useState<SystemDialog | null>(null);
   const [saves, setSaves] = useState(loadSaves);
-  const { battery, cloud, gemini = false } = useService();
+  const {
+    battery,
+    cloud,
+    gemini = false,
+    issue,
+    enabled: connected,
+  } = useService();
   const available = battery.available;
-  const [choice, enable] = useState<boolean | undefined>(() => {
+  const [choice, enable] = useState<boolean | LiveIssue | undefined>(() => {
     try {
       return localStorage.getItem("its-fine.free-chat") === "on"
         ? false
@@ -136,7 +142,9 @@ function Desktop() {
       // Keep the choice for this page if local storage is unavailable.
     }
   }
-  const live = choice ?? (gemini && available);
+  const paused = typeof choice === "string" ? choice : undefined;
+  const wantsLive = choice === true || (choice === undefined && gemini);
+  const live = available && wantsLive;
   const generating = useRef<AbortController | null>(null);
   const [prefs, change] = useState(preferences);
   const [notice, notify] = useState("");
@@ -182,11 +190,11 @@ function Desktop() {
     };
   }, []);
   useEffect(() => {
-    if ((live || (gemini && choice === undefined)) && !available) {
-      enable(false);
+    if (wantsLive && !available) {
+      enable(issue ?? (connected ? "capacity" : "offline"));
       notify("Switched to free chat. Check Social Battery for availability.");
     }
-  }, [available, live, gemini, choice]);
+  }, [available, wantsLive, issue, connected]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => notify(""), 2800);
@@ -468,10 +476,14 @@ function Desktop() {
           start={startMenu}
           tray={tray}
           sound={prefs.sound}
-          enabled={live && available}
+          enabled={live}
           gemini={gemini}
           battery={battery}
-          onUnavailable={() => enable(false)}
+          paused={paused}
+          onUnavailable={(reason) =>
+            enable((mode) => (mode === false ? false : reason))
+          }
+          resume={() => chooseReplies(true)}
           save={autosave}
           restart={() =>
             begin(story, undefined, undefined, session.snapshot.variation)
@@ -864,7 +876,9 @@ type RoomProps = {
   save: (snapshot: Snapshot) => void;
   restart: () => void;
   next: () => void;
-  onUnavailable: () => void;
+  paused?: LiveIssue;
+  onUnavailable: (reason: LiveIssue) => void;
+  resume: () => void;
 };
 
 function Room({
@@ -879,7 +893,9 @@ function Room({
   save,
   restart,
   next,
+  paused,
   onUnavailable,
+  resume,
 }: RoomProps) {
   const { snapshot } = session;
   const [appsState, setApps] = useState(snapshot.apps);
@@ -967,7 +983,9 @@ function Room({
             initial={snapshot.chat}
             onChange={setChat}
             onUnread={setUnread}
+            paused={paused}
             onUnavailable={onUnavailable}
+            resume={resume}
             restart={restart}
             next={next}
           />

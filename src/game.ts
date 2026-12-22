@@ -80,7 +80,12 @@ function interpret(story: Story, turns: Turn[], line: string): Move {
   else if (listen.test(text) || empathy.test(text) || acceptsInvitation)
     tone = "listen";
   else if (repair.test(text)) tone = "repair";
-  else if (topic || concern.test(text)) tone = "ask";
+  else if (
+    topic ||
+    concern.test(text) ||
+    /\bworry (about|abt) (what|wat)\b/.test(text)
+  )
+    tone = "ask";
   return { line, tone, topic };
 }
 

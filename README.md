@@ -52,8 +52,10 @@ With a key configured, **Gemini · 5 energy per reply** appears below the messag
 
 - A burst of messages to one friend costs **5 energy** when a live reply arrives. Watch the taskbar drop from 100 to 95. Energy returns as usage leaves the server’s rolling capacity window. The balance is shared across friends, browser tabs and nights.
 - For free chat, open **Social Battery** and turn off **Use live replies for all friends**. The browser remembers that choice. Without a key the game starts in free chat, with the option to try metered replies from the built-in story engine.
-- If the service fails, the game answers locally without charging for the failed reply. Re-enable live replies in **Social Battery** when available. You can finish any night for free at zero energy.
+- If Gemini is busy, the server can retry once within the original time limit. A failed turn gets one free local reply. **Messages** shows why live replies paused and when you can try again, if known. Select **Resume Gemini** below the message box to use it for new messages. The game never resends free chat.
 - **New variation** costs 10 energy and uses a different written motivation for the selected incident.
+
+For an optional backup model, set `GEMINI_FALLBACK_MODEL` in `.env` to a model your key can access, such as `gemini-3.5-flash-lite`, and restart the server. Check [Gemini pricing](https://aistudio.google.com/docs/pricing) before switching. On a temporary server error the retry uses the backup. After an overload or timeout, new live messages use the backup for one minute. Timeouts never resend the original message. Usage limits pause live chat across both models. Leave the setting empty to use only `GEMINI_MODEL`.
 
 ## Calls and cloud saves
 

@@ -9,7 +9,7 @@ import {
 } from "lucide-preact";
 import type { RefObject, TargetedDragEvent } from "preact";
 import { Call } from "./call";
-import type { Battery, Variation } from "./energy";
+import type { Battery, LiveIssue, Variation } from "./energy";
 import { type PhotoId, photoDragType, photoIds, photos } from "./library";
 import { Picture } from "./picture";
 import { newId, play, settle } from "./play";
@@ -80,7 +80,9 @@ type Props = {
   initial?: ChatSave;
   onChange?: (save: ChatSave) => void;
   onUnread?: (count: number) => void;
-  onUnavailable?: () => void;
+  paused?: LiveIssue;
+  onUnavailable: (reason: LiveIssue) => void;
+  resume: () => void;
   restart: () => void;
   next: () => void;
 };
@@ -251,7 +253,7 @@ function useConversation(
   enabled: boolean,
   gemini: boolean,
   variation: Variation | undefined,
-  receive: (turn: Turn, count: number, failed: boolean) => void,
+  receive: (turn: Turn, count: number, issue?: LiveIssue) => void,
 ) {
   const { turns, pending } = useMemo(
     () => conversation(thread, story, name),
@@ -307,7 +309,11 @@ function useConversation(
         busy.current = false;
         const turn = replyTo(name, story, turns, line, ai);
         if (ai && response?.gemini) turn.gemini = true;
-        receive(turn, batch.length, live && !ai && !recovery);
+        receive(
+          turn,
+          batch.length,
+          live && !ai && !recovery ? (response?.issue ?? "offline") : undefined,
+        );
         if (live && (ai || !recovery)) void settle(id, !!ai);
       },
       Math.max(0, deadline - Date.now()),
@@ -348,6 +354,21 @@ function Bubble({
   );
 }
 
+const pauseReasons: Record<LiveIssue, string> = {
+  key: "Gemini rejected the API key. Check GEMINI_API_KEY.",
+  access: "Gemini denied access. Check key permissions.",
+  billing: "Check Gemini billing.",
+  model: "Model unavailable. Check GEMINI_MODEL.",
+  quota: "Gemini usage limit reached.",
+  busy: "Gemini is busy.",
+  timeout: "Gemini timed out.",
+  connection: "The server couldn’t reach Gemini.",
+  invalid: "Gemini returned an unreadable reply.",
+  request: "Gemini couldn’t complete the request.",
+  capacity: "Check Social Battery.",
+  offline: "Check the game server connection.",
+};
+
 export function Chat({
   story,
   battery,
@@ -356,17 +377,18 @@ export function Chat({
   variation,
   openNotes,
   messagesOpen,
-  enabled,
+  enabled: live,
   active,
   initial,
   onChange,
   onUnread,
+  paused,
   onUnavailable,
+  resume,
   restart,
   next,
 }: Props) {
   const [chat, setChat] = useState(() => startChat(story, initial));
-  const [paused, setPaused] = useState(false);
   const [search, setSearch] = useState(false);
   const [term, setTerm] = useState("");
   const [picker, setPicker] = useState(false);
@@ -379,18 +401,14 @@ export function Chat({
   const { draft, history, messages, unread, attachment } = chat[name];
   const page = history ? `${name}-history` : name;
   const previousPage = useRef(page);
-  const live = enabled && !paused;
   const counts = contacts.reduce(
     (total, contact) => total + chat[contact].unread,
     0,
   );
   function receive(contact: Contact) {
-    return (turn: Turn, count: number, failed: boolean) => {
+    return (turn: Turn, count: number, issue?: LiveIssue) => {
       update(contact, (thread) => deliver(thread, turn, count));
-      if (failed) {
-        setPaused(true);
-        onUnavailable?.();
-      }
+      if (issue) onUnavailable(issue);
     };
   }
   function useThread(contact: Contact) {
@@ -476,9 +494,6 @@ export function Chat({
     };
   }
 
-  useLayoutEffect(() => {
-    if (enabled) setPaused(false);
-  }, [enabled]);
   useLayoutEffect(() => {
     onChange?.(chat);
   }, [chat]);
@@ -840,9 +855,29 @@ export function Chat({
             </button>
           </form>
           {paused ? (
-            <small class="error" role="status">
-              Live replies paused. {gemini ? "Gemini unavailable. " : ""}Free
-              chat is on.
+            <small class="error live-pause">
+              <span role="status">
+                Live replies paused. {pauseReasons[paused]} Free chat is on.
+                {!battery.available && battery.retryAt !== null && (
+                  <>
+                    {" "}
+                    Try again around{" "}
+                    {new Date(battery.retryAt).toLocaleTimeString()}.
+                  </>
+                )}
+              </span>
+              {battery.available && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resume();
+                    input.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  Resume {gemini ? "Gemini" : "live replies"} · 5 energy per
+                  reply
+                </button>
+              )}
             </small>
           ) : (
             <small class="chat-status">

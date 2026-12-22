@@ -4,6 +4,23 @@ import { BatteryBook, deliveryWindow, limits } from "../server/battery";
 const minute = 60_000;
 const player = "player";
 
+test("a retry needs a pending chat and a request slot, with no extra energy hold", () => {
+  const book = new BatteryBook(":memory:", limits({ GAME_PROJECT_RPM: "3" }));
+  try {
+    expect(book.reserve(player, "first", "chat", 200)).toBe("started");
+    expect(book.retryChat(player, "first")).toBe(true);
+    expect(book.retryChat(player, "first")).toBe(false);
+    expect(book.status(player).energy).toBe(95);
+    expect(book.settle(player, "first", "cancel")).toBe(true);
+    expect(book.status(player).energy).toBe(100);
+    expect(book.reserve(player, "second", "chat", 200)).toBe("started");
+    expect(book.retryChat(player, "second")).toBe(false);
+    expect(book.status(player).available).toBe(false);
+  } finally {
+    book.close();
+  }
+});
+
 function receive(book: BatteryBook, id: string, input: number, owner = player) {
   expect(book.reserve(owner, id, "chat", input)).toBe("started");
   book.finish(owner, id, 2);
