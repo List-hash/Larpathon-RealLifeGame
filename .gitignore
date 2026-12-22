@@ -1,0 +1,24 @@
+# npm and local build output
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+*.log
+
+# Browser tests and coverage
+playwright-report/
+test-results/
+coverage/
+
+# Local configuration
+.env
+.env.*
+!.env.example
+*.local
+
+# Editors and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
