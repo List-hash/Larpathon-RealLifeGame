@@ -43,7 +43,7 @@ For a worked example, try [The last strip](docs/scenarios.md). One opening leads
 
 ## Sound, time and other desktop apps
 
-19. **Voice memo.** Scrub a waveform to the laugh Mira wanted kept private. An annotated transcript offers the same clue without audio.
+19. **Demo tape.** Scrub a fictional song file to the laugh Mira wanted kept private. A text description offers the same clue without audio. The song is an existing file in the story, separate from live calls.
 20. **Shared playlist.** A duet moves from “play together” to “solo practice.” Ask about the cancelled rehearsal before offering to reschedule.
 21. **Two clocks.** The concert invite uses venue time. Calendar shows local time. Toggle both to uncover the hour the player missed.
 22. **Cancelled reminder.** A dismissed alert reveals that the player chose to stay at another event. See how the friend reacts when the player admits that choice.

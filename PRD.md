@@ -2,22 +2,24 @@
 
 **Feature design draft · Single-player browser game**
 
-Your friend is clearly upset and keeps saying “it’s fine.” You’re at your own fictional computer, halfway through a conversation. There’s a picture you almost deleted, an old chat you forgot about, and a mutual friend who saw part of what happened. What do you type back?
+Your friend is clearly upset and keeps saying “it’s fine.” You’re at your own fictional computer, halfway through a conversation. There’s a picture you almost deleted, an old chat you forgot about, and a mutual friend who saw part of what happened. Who do you text or call, and what do you say?
 
-**Win** when the upset friend chooses to explain what’s really bothering them. **Lose** if that friend leaves the conversation. They can still be upset when they open up. Solving their problem is optional.
+**Win** when the upset friend chooses to explain what’s really bothering them, by text or on a call. **Lose** if that friend deliberately leaves the conversation. They can still be upset when they open up. Solving their problem is optional.
 
 This document describes the intended game. The [existing prototype](README.md) is an earlier experiment with three fixed nights, preset replies and automatic clue collection. Feature design is still in progress.
 
 ## Agreed direction
 
-| Feature  | Player experience                                                                                                 |
-| -------- | ----------------------------------------------------------------------------------------------------------------- |
-| Messages | Type freely from the keyboard. Gemini-powered friends reply in character and remember the current conversation.   |
-| Friends  | One upset friend anchors each game. Other friends have partial knowledge of the same situation.                   |
-| New Game | Generate a different situation every time, with a consistent history across the desktop.                          |
-| Files    | Browse pictures and other fictional files in any order. Work out what details mean and bring them up naturally.   |
-| Notes    | Start with a blank, ordinary text editor. Everything on the page comes from the player.                           |
-| Desktop  | Open, close, move and arrange apps like normal desktop windows. Use several apps at once, including side by side. |
+| Feature     | Player experience                                                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Messages    | Type freely from the keyboard. Gemini-powered friends reply in character and remember the current conversation.                           |
+| Voice calls | Call any AI friend from Messages and speak naturally. Calls leave no recording, transcript or recap. Write down details you want to keep. |
+| Friends     | One upset friend anchors each game. Other friends have partial knowledge of the same situation.                                           |
+| New Game    | Generate a different situation every time, with a consistent history across the desktop.                                                  |
+| Files       | Browse pictures and other fictional files in any order. Work out what details mean and bring them up naturally.                           |
+| Discovery   | Notice details for yourself. No highlighted clues, automatic deductions, collection checklist or required evidence.                       |
+| Notes       | Start with a blank, ordinary text editor. Everything on the page comes from the player.                                                   |
+| Desktop     | Open, close, move and arrange apps like normal desktop windows. Use several apps at once, including side by side.                         |
 
 The following sections propose how these features work together. [The last strip](docs/scenarios.md) is a paper playtest with three possible explanations for the same opening.
 
@@ -39,6 +41,22 @@ Messages opens first and remains the heart of the game. Players decide where to 
 - Keep a separate draft and scroll position in every chat. Search old messages, jump to a date, quote an earlier line or preview a photo before sending. Switching apps never sends a draft.
 - Accept slang, typos, jokes, indirect questions, wrong guesses and changes of subject. The friend can ask for clarification, change tone, deflect or volunteer a detail. There are no required phrases or reply buttons.
 - Handle consecutive messages in order. A late answer belongs to the thread where it started. Notify the player without taking keyboard focus away from their current window.
+
+### Call a friend
+
+**Texts can be reread. Calls rely on memory.** Select the phone icon in any friend’s conversation to speak with them in real time. The friend answers aloud in character. Players can ask follow-up questions, interrupt gently, correct a misunderstanding or ask someone to repeat a name. An entire game can be played by voice without typing a reply.
+
+Before the first call, explain that the microphone sends speech to the AI service during the call. Give the player a chance to open Notes first.
+
+> Calls aren’t saved. Want to remember something? Jot it down in Notes.
+
+- **During a call**, show the friend’s name, microphone state, Mute, End call and Open Notes. Keep a compact call bar visible when the player switches apps or minimizes Messages. Let them browse photos and type notes without interrupting the call. Silence while taking notes carries no penalty.
+- **After hanging up**, leave the text thread as it was. The game keeps no audio, transcript, saved captions, generated summary or automatic clue entry. Notes contains only what the player wrote. Players can ask a friend about a detail again in a new conversation.
+- **Keep the relationship consistent.** A promise still matters after the call. Keep only the story consequences needed for continuity, such as whether the player agreed to take down a post. Other friends learn nothing from a private call unless someone tells them.
+- **Distinguish a hang-up from a loss.** Ending a call normally, declining a call or losing the connection leaves the chat available. Closing Messages ends the active call and releases the microphone. If the upset friend deliberately cuts off contact, make that decision clear in their own words.
+- **Keep text fully playable.** If the player declines microphone access or prefers typing, every situation remains solvable through text. Optional live captions disappear at hang-up and have no scrollback.
+
+Before enabling calls, verify that the AI service’s audio and transcript handling meets the no-recording requirement. Exclude call content from game saves, diagnostics and analytics.
 
 ### Give each friend a point of view
 
@@ -89,7 +107,7 @@ Browse profiles, posts, comments, tags and shared pictures. Compare a public ver
 
 Open a blank plain-text document with a cursor. Type anything, select, cut, copy, paste, undo, redo, find, replace and toggle word wrap. Create, open, save and rename text files in the fictional file system. Ask whether to save, discard or cancel when closing an unsaved document.
 
-Notes is private and optional. It never fills itself in, labels a clue, judges a theory or unlocks a reply. Only text the player deliberately shares in a sent message enters that conversation. Leaving Notes blank throughout a game is a valid way to play.
+Notes is private and optional. It never fills itself in, labels a clue, judges a theory or unlocks a reply. Opening Notes during a call returns to the current document and cursor position. Friends only learn what the player deliberately tells them. Leaving Notes blank throughout a game is a valid way to play.
 
 ### Window behaviour
 
@@ -102,12 +120,15 @@ Notes is private and optional. It never fills itself in, labels a clue, judges a
 | Stay in the conversation | Closing Messages removes its window. Replies collect as unread messages. Reopening restores threads and drafts. Closing a second window leaves the game running.                                                                    |
 | Use a small screen       | Provide a full-window app switcher, touch-friendly controls and side-by-side views when space permits. Preserve the same information and choices.                                                                                   |
 
-All apps, contacts and files belong to the fictional desktop. The game needs no access to the player’s computer, real photos or social accounts.
+All apps, contacts and files belong to the fictional desktop. The game needs no access to real photos, files or social accounts. Request microphone access only when the player starts a call. Stop sending audio while muted and release the microphone when the call ends or disconnects.
 
 ## What to test before calling the design ready
 
 - [ ] Start two games in a row. Identify a meaningful change in the problem, evidence and useful conversation. Continue one and confirm its history stays consistent.
 - [ ] Approach the same situation through pictures, a supporting friend, or a direct talk with the upset friend. All three approaches should be viable.
+- [ ] Call a supporting friend, make a private note, then call the upset friend. Reach a win without typing a chat message. Verify that neither friend can read Notes.
+- [ ] After a call, reopen Messages and resume the game. Check that a promise still matters and the player can review their own notes. Verify that the game saved no call audio, transcript or recap in history, logs or saves.
+- [ ] Test muting, hanging up, a dropped call and denied microphone access. Confirm that the microphone stops transmitting, text still works and no accidental loss occurs.
 - [ ] Ask two contacts about the same event. Each knows only their part. Put a made-up fact in Notes and confirm nobody reacts to it.
 - [ ] Type while another friend replies. Switch windows, close Messages, reopen it and check the active draft, unread messages and focus.
 - [ ] Arrange Files and Photos together, move Messages to a second display if available, then restore everything on one screen without losing progress.

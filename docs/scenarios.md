@@ -55,6 +55,24 @@ Ren was at the pier and sends short, excited bursts. Bea was at home and tends t
 
 Keep each chat private. If the player tells Ren “Bea says you were blocking the flash,” Ren can react to that claim. Bea’s actual words stay the same. If the player forwards a picture to Bea, she can now discuss details visible in that picture. Neither contact can decide how Jules feels.
 
+## Try a voice call
+
+For version C, let the player call Ren. Read Ren’s lines aloud. Keep the script out of sight. The player can open a blank notepad, ask questions and look through Pictures while talking.
+
+> **Player**  Do you remember what happened when the first picture came out blurry?
+>
+> **Ren**  Yeah, I said we should chuck it. Jules grabbed it out of my hand.
+>
+> **Player**  Did they say why?
+>
+> **Ren**  Just “don’t cut the right side off.” Hang on, that’s where the guy in red was standing.
+
+Let the player ask Ren to repeat a detail. When the call ends, give them only the notes they chose to write. A few words like “right edge, red shirt” might be enough. Leave the photo unmarked.
+
+If the player calls Jules and asks about the man in the picture, Jules can open up on the call. Jules has no idea what Ren said unless the player shares it. If the player forgets the detail, let them call Ren again, examine the photo or ask Jules why the picture matters.
+
+Afterward, ask what the player remembered, what they wrote down and whether they could keep up with the conversation while using Notes.
+
 ## Let the conversation change course
 
 These exchanges illustrate different ways the friend can respond. The lines are examples for a playtest. The player supplies every new message.
