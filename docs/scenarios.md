@@ -81,6 +81,17 @@ When the battery empties, leave the pictures, messages and notes exactly where t
 
 Repeat with a full meter and a simulated service outage. Ask the player why live replies paused, whether they felt they had lost, and how they would finish the conversation. If they think Jules is angry because the battery ran out, change the desktop notification.
 
+## Save and come back
+
+Use version C. The player has written “right edge, red shirt” in Notes and has the blurry picture open. Spend the last five points on a reply from Ren. Leave “is that your grandad” unsent in Jules’s chat.
+
+1. Choose **Save & Quit**. Confirm the save time on the title screen and close the browser.
+2. Reopen the game in the same browser while the shared token budget is empty. Try a different prepared story, then choose **Continue** and select Jules’s save. The photo, private note, draft and Ren’s reply should all be there. Jules has received nothing. The player can finish locally or leave again.
+3. Let the last turn’s tokens leave the minute window while the game is closed. Keep shared capacity at zero. Check that the five points stay pending. Opening the save twice makes no difference.
+4. Restore enough personal and shared capacity for a live reply. The title screen offers **Resume live chat**. The five points have returned once. Check that resuming leaves the draft untouched. Sending it starts one live request.
+
+Repeat with a failed save. The game should stay open and the previous save should still load. Then save while Ren is answering. On return, check that there is only one answer and at most one charge, even if the original reply arrives late.
+
 ## Play a full story at zero
 
 Start with zero energy. Keep it at zero throughout this test. Use the pictures, posts and private conversations from one of the three versions above. Ren and Bea can still answer from their own perspectives. The player types freely. These are examples of Jules’s local reactions, never choices shown to the player.
@@ -97,15 +108,18 @@ Run this twice from the title screen with the AI service unavailable. Finish onc
 
 ## Check the five usage rules
 
-| Test                                                                                   | Expected result                                                                                                           |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Send “wait”, “the guy in red”, “was that your grandad?” in quick succession.           | Three bubbles appear in order. Jules answers once. One successful AI request costs five energy.                           |
-| Message Ren between two texts to Jules.                                                | Each friend gets only their own messages and relevant context. Neither receives private notes or the other friend’s chat. |
-| Start a prepared game with zero energy and no provider access.                         | The desktop, clues, free typing, supporting friends, both endings and replay all work locally.                            |
-| Spend the last five points from two windows at the same instant.                       | Only one request gets the five points. The other turn resolves locally. Both windows show zero.                           |
-| Reach a shared limit with plenty of personal energy left.                              | The affected action finishes locally. The battery stays intact and the game never retries in a loop.                      |
-| Let an AI response arrive after the same turn has received a local answer.             | Ignore the late response. No duplicate message, extra charge or second change to the relationship occurs.                 |
-| Refresh, replay, restart the server and return after five minutes without live AI use. | The same player gets exactly one five-point refill. Opening another window cannot repeat the refill.                      |
+| Test                                                                                      | Expected result                                                                                                           |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Send “wait”, “the guy in red”, “was that your grandad?” in quick succession.              | Three bubbles appear in order. Jules answers once. One successful AI request costs five energy.                           |
+| Message Ren between two texts to Jules.                                                   | Each friend gets only their own messages and relevant context. Neither receives private notes or the other friend’s chat. |
+| Start a prepared game with zero energy and no provider access.                            | The desktop, clues, free typing, supporting friends, both endings and replay all work locally.                            |
+| Spend the last five points from two windows at the same instant.                          | Only one request gets the five points. The other turn resolves locally. Both windows show zero.                           |
+| Reach a shared limit with plenty of personal energy left.                                 | The affected action finishes locally. The battery stays intact and the game never retries in a loop.                      |
+| Let an AI response arrive after the same turn has received a local answer.                | Ignore the late response. No duplicate message, extra charge or second change to the relationship occurs.                 |
+| At zero, make 40 points eligible. Leave 60% of personal tokens and 25% of project tokens. | Recover 25 points. Raise shared capacity to 50% and recover the remaining 15. Reloading or restarting adds nothing.       |
+| Restore token capacity while the daily request limit still blocks live replies.           | Show the new balance and explain why live replies are paused. Saving, loading and local play still work.                  |
+| Save at 100 energy, spend it in another story and load the earlier save.                  | Continue with the current server balance. The old save cannot restore spent energy.                                       |
+| Reopen a save while the usage server is unreachable.                                      | Play locally with no promised refill time. Check the current balance when the server is available again.                  |
 
 ## Let the conversation change course
 

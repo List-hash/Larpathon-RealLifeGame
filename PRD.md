@@ -18,7 +18,8 @@ This document describes the intended game. The [existing prototype](README.md) i
 | New Game       | Generate a different situation every time, with a consistent history across the desktop.                                                  |
 | Files          | Browse pictures and other fictional files in any order. Work out what details mean and bring them up naturally.                           |
 | Discovery      | Notice details for yourself. No highlighted clues, automatic deductions, collection checklist or required evidence.                       |
-| Social Battery | Live AI uses energy. At zero, finish the current story, play again or start a different prepared story immediately.                       |
+| Social Battery | Energy returns as Gemini token capacity recovers, even while the game is closed. At zero, the full game still works locally.              |
+| Save progress  | Save at any time. At zero energy, keep playing locally or save and quit. Continue the same conversation when live replies return.         |
 | Notes          | Start with a blank, ordinary text editor. Everything on the page comes from the player.                                                   |
 | Desktop        | Open, close, move and arrange apps like normal desktop windows. Use several apps at once, including side by side.                         |
 
@@ -90,17 +91,29 @@ A friend can be honestly mistaken. A public post, a forwarded photo or something
 | Receive an AI text reply from any friend                                  | 5 per reply, even if the player sent several short messages together         |
 | Talk on a live call                                                       | 1 per 5 seconds of speech from either side, counting overlapping speech once |
 | Browse files, inspect photos, read old chats, use Notes or pause to think | Free                                                                         |
-| Start a prepared scenario, continue a save or use local text              | Free                                                                         |
+| Start a prepared scenario, save, continue a game or use local text        | Free                                                                         |
 
-Show the cost before starting a new game or sending a message. During calls, show the remaining speech time. At **20 energy**, tell the player they have four live text replies or about one minute and forty seconds of speech left. Allow silence for note-taking. Pause the audio stream during long silences and offer a visible Resume button.
+Each new player starts with **100 energy** shared across all friends and stories. Show the cost before starting a new game or sending a message. At **20 energy**, the player can afford up to four live replies or about one minute and forty seconds of speech, subject to service availability. During calls, show remaining speech time. Pause the audio stream during long silences and offer a visible Resume button.
 
-Start with **100 energy** shared across all friends. Restore **5 energy every 5 minutes** without live AI use, including time away, up to 100. Show the next refill time. Tune the values after measuring how much text and speech a typical playthrough needs.
+### How energy returns
+
+**The battery recharges as Gemini tokens become available again.** There is no fixed refill timer. The taskbar shows personal energy and whether live chat is available. When live replies pause, show an estimated return time if the server can predict when the next reply will fit all limits. Otherwise say “Live replies unavailable” and keep local play available.
+
+Gemini reports [token usage for each interaction](https://ai.google.dev/gemini-api/docs/tokens). An AI Studio key [cannot read the exact remaining project quota](https://discuss.ai.google.dev/t/official-way-to-check-own-usage-limits-gemini-subscription-ai-studio-api-key-for-a-read-only-widget/206986). Use a conservative server estimate for each model. Allow for other uses of the project and keep a safety margin.
+
+1. **Estimate tokens left.** For each applicable token limit, subtract usage in its current window and outstanding reservations from the safe allowance. Track the player’s share and the shared project separately. Use input tokens for input limits and account for output and other billable usage in the spending budget.
+2. **Calculate the refill ceiling.** Take the lowest percentage remaining across those token budgets, rounded down to a whole point from 0 to 100. A drop in shared capacity can pause refills. It never takes away energy the player already has.
+3. **Return spent points once.** When the server stops counting a batch, call segment or scenario against its model’s per-minute token budget, its spent points become eligible for return. Restore as many as fit under the ceiling. Keep the rest pending until capacity recovers. Recalculate as usage changes and when the player returns, including time away. Checking the battery never sends a Gemini request.
+
+For example, a player at zero has 40 points eligible to return. Their personal token budget has 60% left and the project has 25% left. The battery rises to **25**. If project capacity recovers to 50% with no other changes, the remaining 15 points bring the battery to **40**. Checking twice gives the same result.
 
 ### When live AI is unavailable
 
 **Switch to local text automatically** if the next reply costs more than the available balance, the AI service is unavailable or a usage limit is reached. Keep the same conversation, relationships, pictures, notes and drafts. Finish any paid reply already in progress once. Handle subsequent messages locally without asking the player to resend them. Warn before the end of a call, release the microphone and continue in Messages. Calls stay unrecorded.
 
-> Local chat is on. Keep typing or explore the desktop. Your progress is safe.
+> Live replies are paused. Keep chatting locally or save your place and come back later.
+>
+> **Keep playing** · **Save & Quit**
 
 Each friend can answer from a smaller set of written reactions using the same facts and relationship state. Keep free typing. If the local game cannot interpret a message, the friend asks for clarification without penalizing the player. Both endings remain reachable. Files, Loop, Notes and earlier messages work as usual. There is no wait for a refill. Let the player opt back into live replies when available. Never send a backlog of local messages or reconstruct a call.
 
@@ -112,11 +125,22 @@ Google applies [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-l
 2. **Prepared scenarios.** Bundle complete stories with their pictures, chat histories, supporting friends, social posts, local dialogue and both endings. Starting and finishing one locally requires no API calls. Rotate available stories before repeating. A newly generated scenario must also have a working local path before play begins.
 3. **Server-side limits.** Check the project’s [active limits in AI Studio](https://aistudio.google.com/rate-limit). Enforce individual and shared caps on requests, tokens, voice sessions and daily usage, with a spending ceiling. Reserve capacity before starting work. If either budget is exhausted, stay local. Prioritize conversations already underway over generating new stories.
 4. **Context optimization.** Send the current batch, the friend’s perspective, relevant facts and a short recent exchange. Include an older line only when it matters, such as a promise the player quotes. Cap input and reply length. Exclude private notes, unsent drafts, other chats, undiscovered clues and call content. Keep typing indicators, browsing and idle activity local.
-5. **Persistent energy.** Store one balance and refill time per player on the server. Use server time and update reservations together so two windows cannot spend the same points. Refreshing, restarting the game or server, replaying and starting a new story all preserve the balance. If the balance cannot be verified, continue locally.
+5. **Persistent energy.** Store each player’s balance, pending returns, usage windows and reservations on the server. Use server time and apply spending and refills atomically across all windows. Refreshing, restarting the game or server, loading an old save, replaying and starting a new story all preserve the current balance. If capacity cannot be verified, keep the balance, pause refills and continue locally.
 
 Charge once per delivered result or actual speech. Release unused reservations on failure. If a local answer has already resolved the turn, ignore any late AI answer. Count provider usage separately even when delivery fails. Store usage totals without recording conversations. If Gemini returns a rate-limit error, pause the affected service, respect the retry delay and keep the player’s remaining energy intact. A refill alone cannot clear a project limit.
 
 Use [the zero-energy playtest](docs/scenarios.md#play-a-full-story-at-zero) to check all five rules.
+
+## Save and continue
+
+Offer **Save Game** and **Save & Quit** in the game menu at any energy level. At zero, also offer **Save & Quit** beside **Keep playing**. Saving and loading work without Gemini. Time away never advances the story or hurts a friendship.
+
+- **Save on this device.** Keep a manual save and a separate autosave for each story in the current browser. Autosave after a completed turn and when live play pauses. Show the friend’s name, save time and “Saved on this device” after a successful write. Starting a different game keeps earlier saves. If saving fails, keep the previous save and leave the game open with a retry option.
+- **Keep the whole desktop.** Restore the exact situation and its local dialogue, each friend’s knowledge and relationship, chat histories, drafts, unread messages, files, posts, private Notes including unsaved edits, and open windows. Save only the consequences of calls. Quitting ends a call and releases the microphone. Continuing never reconnects it.
+- **Continue from the title screen.** Show the most recent save, a way to choose another, and current live availability. Read the current balance from the server. Exclude energy from saves. Offer **Resume live chat** when the next reply fits both budgets and the service is available. Players can always resume locally. Leave drafts unsent and wait for the player to act.
+- **Handle an interrupted reply once.** Remember which sent messages are awaiting a reply. Recover a completed reply once if available. Otherwise let the player finish that turn locally or wait for live chat. Loading alone never resubmits a request, spends energy or duplicates a relationship change.
+
+Try [saving mid-conversation](docs/scenarios.md#save-and-come-back) before and after capacity returns.
 
 ## A fresh situation every New Game
 
@@ -178,5 +202,7 @@ All apps, contacts and files belong to the fictional desktop. The game needs no 
 - [ ] Reach zero during a call. Verify the microphone closes, the relationship stays intact and the player can finish by typing. Start a fresh local game with zero energy.
 - [ ] Simulate a shared quota limit at full battery. Keep the balance intact, avoid retry loops and finish the same story locally. Restore live replies without duplicate messages.
 - [ ] Open two windows, send quick messages, reload and replay. Check that both windows share one balance and each successful AI interaction is charged only once.
+- [ ] Vary the remaining personal and project tokens independently. Verify partial recharges, time away, delayed returns and no duplicate refills after reloading.
+- [ ] Save at zero and close the browser. Continue before and after live replies return. Verify the same story, private notes, draft, open photo and current energy. Simulate a failed save and recover the previous one.
 
 Additional possibilities are collected in [IDEAS.md](IDEAS.md).
