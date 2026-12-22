@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 22" shape-rendering="crispEdges">
+  <title>Personal computer</title>
+  <path fill="#201834" d="M3 0h17v1h1v13h-2v1h4v6H1v-6h4v-1H2V1h1z"/>
+  <path fill="#aaa0ba" d="M3 1h17v12H3zM6 13h12v3H6zM2 16h20v4H2z"/>
+  <path fill="#fff7de" d="M3 1h16v11H3zM2 16h19v3H2z"/>
+  <path fill="#272047" d="M5 2h13v9H5zM13 17h6v1h-6z"/>
+  <path fill="#8173c3" d="M6 3h11v7H6z"/>
+  <path fill="#91eae0" d="M6 3h10v6H6z"/>
+  <path fill="#e8ffff" d="M6 3h5v1H8v2H6z"/>
+  <path fill="#238269" d="M4 17h3v1H4z"/>
+</svg>

@@ -39,3 +39,66 @@ test.describe("small phone", () => {
     ).toBeLessThanOrEqual(320);
   });
 });
+
+test("minimize and restore the launcher, change settings and open apps directly", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const title = page.getByRole("heading", { name: "It's Fine" });
+  await button("Minimize title").click();
+  await expect(title).toBeHidden();
+  await button("It's Fine").click();
+  await expect(title).toBeVisible();
+  await button("Close title").click();
+  await button("Start").click();
+  await page
+    .locator("#programs")
+    .getByRole("button", { name: "It's Fine" })
+    .click();
+  await expect(title).toBeVisible();
+  await button("Mute sounds").click();
+  await button("Settings").click();
+  await expect(page.getByLabel("Desktop sounds")).not.toBeChecked();
+  for (const name of ["Classic", "Moonlight", "Skyline"]) {
+    await page.getByLabel(name).check();
+    await expect(page.getByRole("main")).toHaveAttribute(
+      "data-wallpaper",
+      name,
+    );
+  }
+  await button("Close").click();
+  await page.reload();
+  await expect(page.getByRole("main")).toHaveAttribute(
+    "data-wallpaper",
+    "Skyline",
+  );
+  await button("Enable sounds").click();
+  await expect(button("Mute sounds")).toBeVisible();
+  await button("Open Notes").click();
+  await expect(page.getByLabel("Private notes")).toBeFocused();
+  await button("Start").click();
+  await page
+    .locator("#programs")
+    .getByRole("button", { name: "Messages" })
+    .click();
+  await expect(page.getByLabel("Your reply")).toBeFocused();
+});
+
+test("short landscape phones can launch, save and return to a full title menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(button("How to play")).toBeInViewport({ ratio: 1 });
+  await expect(button("Start game")).toBeInViewport({ ratio: 1 });
+  await button("Start game").click();
+  await expect(page.getByLabel("Your reply")).toBeInViewport({ ratio: 1 });
+  await button("Start").click();
+  await button("Save & Quit").click();
+  for (const label of ["Continue", "Start game", "How to play"])
+    await expect(button(label)).toBeInViewport({ ratio: 1 });
+});

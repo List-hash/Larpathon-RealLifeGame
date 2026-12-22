@@ -1,56 +1,105 @@
 import { expect, test } from "@playwright/test";
-import { choices, progress, respond, type Turn } from "../src/game";
-import { sources, stories } from "../src/stories";
+import { askPippin, progress, respond, type Turn } from "../src/game";
+import { stories, topics } from "../src/stories";
+
+const examples = {
+  encore: [
+    "You were nervous?",
+    "How was the open mic?",
+    "Was that chair for me?",
+  ],
+  echo: ["Was this just between us?", "Who shared it?", "Is that a padlock?"],
+  print: [
+    "Did your mum get one?",
+    "You drew the waves.",
+    "Where’s your credit?",
+  ],
+};
 
 for (const story of stories) {
-  test(`${story.name} supports every lead, a recovery, and both endings`, () => {
-    for (const source of sources) {
-      const turns: Turn[] = [];
-      function pick(line: string) {
-        const available = choices(story, turns, [source]);
-        const move = available.find((option) => option.line === line);
-        if (!move) throw new Error(`No choice for ${line}`);
-        turns.push(respond(story, turns, move));
-      }
-      pick(story.clues[source].line);
-      pick("Can’t you just tell me what’s wrong?");
-      expect(progress(turns).outcome).toBe("talking");
-      const exit = choices(story, turns, [source]).find(
-        (move) => move.tone === "pressure",
+  test(`${story.name} accepts questions about any memory and needs no discoveries`, () => {
+    const leads = examples[story.id as keyof typeof examples];
+    topics.forEach((topic, i) => {
+      const line = leads[i] ?? "";
+      const first = respond(story, [], line);
+      expect(first.reply).toBe(story.memories[topic].reaction);
+      expect(respond(story, [first], "I'm listening.").reply).toBe(
+        story.confession,
       );
-      if (!exit) throw new Error("No way to leave");
-      const lost = [
-        ...turns,
-        respond(
-          story,
-          turns,
-          exit,
-          "A generated reply cannot override an ending",
-        ),
-      ];
-      expect(progress(lost).outcome).toBe("left");
-      expect(choices(story, lost, [source])).toEqual([]);
-      pick("I’m sorry for pushing. I’m here to listen.");
-      pick(story.apology);
-      expect(progress(turns).outcome).toBe("open");
-      expect(turns.at(-1)?.reply).toBe(story.confession);
-      expect(choices(story, turns, [source])).toEqual([]);
-    }
+      expect(respond(story, [], `${line} I’m sorry.`).reply).toBe(
+        story.confession,
+      );
+    });
+
+    const first = respond(story, [], "What happened?");
+    expect(first.reply).toBe(story.hint);
+    const open = respond(story, [first], "I’m here to listen.");
+    expect(open.reply).toBe(story.confession);
+    expect(progress([first, open]).outcome).toBe("open");
+
+    const invitation = respond(story, [], "Wanna tell me?");
+    expect(invitation.reply).toBe(story.invitation);
+    expect(respond(story, [invitation], "yes!").reply).toBe(story.confession);
   });
 
-  test(`${story.name} unlocks a specific repair after both connected clues are mentioned`, () => {
-    const turns: Turn[] = [];
-    const pair = story.connection.pair;
-    for (const clue of pair) {
-      const reply = choices(story, turns, pair).find(
-        (move) => move.clue === clue,
-      );
-      if (!reply) throw new Error("Clue is unavailable");
-      turns.push(respond(story, turns, reply));
-    }
-    expect(choices(story, turns, pair)).toContainEqual({
-      tone: "repair",
-      line: story.connection.apology,
+  test(`${story.name} lets the player respect a boundary or push past it`, () => {
+    const warning = respond(story, [], "Can’t you just tell me?");
+    expect(warning.reply).toContain("please don’t push");
+    const unclear = respond(story, [warning], "🍌");
+    const turns = [warning, unclear];
+    expect(progress(turns)).toMatchObject({ warned: true, outcome: "talking" });
+    const left = respond(story, turns, "Whatever", {
+      tone: "pressure",
+      reply: "This must not replace the ending",
     });
+    expect(left.reply).toContain("i’m leaving");
+    expect(progress([...turns, left]).outcome).toBe("left");
+    const repair = respond(story, turns, "Sorry for pushing.");
+    turns.push(repair);
+    expect(progress(turns)).toMatchObject({
+      warned: false,
+      outcome: "talking",
+    });
+    expect(respond(story, turns, "I can listen.").reply).toBe(story.confession);
+  });
+
+  test(`${story.name} gives Pippin a limited perspective and no ending`, () => {
+    const turns: Turn[] = [];
+    for (const line of [
+      "What happened?",
+      "Tell me more",
+      "Just tell me!",
+      "Whatever!",
+    ]) {
+      turns.push(askPippin(story, turns, line));
+    }
+    expect(turns[0]?.reply).toBe(story.pippin.witnessed);
+    expect(turns[1]?.reply).toBe(story.pippin.detail);
+    expect(progress(turns).outcome).toBe("talking");
+    expect(turns.map((t) => t.reply)).not.toContain(story.confession);
   });
 }
+
+test("unclear messages, repeated apologies and misunderstood intent do not decide an ending", () => {
+  const story = stories[0];
+  const turns: Turn[] = [];
+  for (const line of ["huh", "sorry", "sorry", "whatever you need"]) {
+    const turn = respond(story, turns, line);
+    expect(turn.tone).not.toBe("pressure");
+    turns.push(turn);
+    if (line === "sorry") expect(progress(turns).outcome).toBe("talking");
+  }
+  for (const line of [
+    "Stop being so hard on yourself",
+    "It's not your fault",
+    "Whatever you want",
+  ]) {
+    expect(respond(story, [], line).tone).not.toBe("pressure");
+  }
+  for (const line of [
+    "I'm not sorry I missed your show",
+    "I don’t want to listen",
+  ]) {
+    expect(respond(story, [], line).tone).toBe("pressure");
+  }
+});

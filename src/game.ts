@@ -1,125 +1,194 @@
-import type { Source, Story } from "./stories";
+import { type Story, type Topic, topics } from "./stories.ts";
 
-export const tones = ["listen", "repair", "pressure", "ask"] as const;
+export const tones = [
+  "listen",
+  "repair",
+  "pressure",
+  "ask",
+  "unclear",
+] as const;
 export type Tone = (typeof tones)[number];
-export type Move = { line: string; tone: Tone; clue?: Source };
-export type Turn = Move & { reply: string };
+export type Move = { line: string; tone: Tone; topic?: Topic };
+export type Turn = Move & { reply: string; live: boolean };
 export type Outcome = "open" | "left" | "talking";
+export type Reply = { tone: Tone; reply: string };
 
-export function connected(story: Story, sources: Iterable<Source>) {
-  const found = new Set(sources);
-  return story.connection.pair.every((source) => found.has(source));
+function words(line: string) {
+  return line
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+// Only what the player typed can bring a memory into the conversation.
+function mentioned(story: Story, text: string) {
+  return topics.find((topic) => story.memories[topic].pattern.test(text));
+}
+
+function isPressure(text: string) {
+  const demand =
+    /\b(just tell me|tell me (now|already|right now|or else)|answer me|stop (whining|crying|lying|it)|shut up|grow up|get over it|calm down)\b/;
+  const accusation =
+    /\b(youre|you are|are you|stop being|quit being) (being )?(so |too )?(dramatic|stupid|annoying|ridiculous|overreacting|sensitive)\b/;
+  const dismissal =
+    /\b(whatever(?! (you|u) (want|need|choose|decide)| it (takes|is))|you suck|fuck (off|you)|leave me alone|i hate you|no big deal|making (this|it) a big deal)\b/;
+  const refusal =
+    /\b(not (even )?sorry|i (really )?dont (want to |wanna )?(listen|hear|care)|im not listening|not my (fault|problem))\b/;
+  const blame =
+    /\byour fault\b/.test(text) &&
+    !/\b(not|isnt|never|wasnt) (all )?your fault\b/.test(text);
+  return (
+    demand.test(text) ||
+    accusation.test(text) ||
+    dismissal.test(text) ||
+    refusal.test(text) ||
+    blame
+  );
+}
+
+function interpret(story: Story, turns: Turn[], line: string): Move {
+  const text = words(line);
+  const topic = mentioned(story, text);
+  const last = turns.at(-1);
+  const acceptsInvitation =
+    last?.reply === story.invitation &&
+    /^(yes|yeah|yep|please|sure|of course|ok|okay|absolutely|tell me|what)\b/.test(
+      text,
+    );
+  const listen =
+    /\b(listen(ing)?|here for (you|u)|im here|i hear you|i care|i understand|(want to|wanna|like to) (talk|tell me)|whatever you (want|need)|take your time|no (rush|pressure)|if you want|you can tell me|help me understand|go on|tell me more|what do you need)\b/;
+  const empathy =
+    /\b(how (did|do|are|were) (you|u) (feel|feeling)|how (did|does) (it|that) (make you )?feel|what (did|does) (it|that) mean|that must (have|ve|be)|you (must have|needed me)|did (it|that) hurt|that sounds (hard|painful))\b/;
+  const repair =
+    /\b(sorry|sry|apologi[sz]e|my (bad|fault|mistake)|i (messed|screwed) up|i should(ve|nt)?|i let (you|u) down|i forgot|i broke|i hurt you|i was wrong|(ill|i can|should i|can i|let me) (fix|correct|delete|remove|take|reprint|change|make|ask))\b/;
+  const concern =
+    /\b(whats (wrong|up|going on)|what (is wrong|happened|did i|do you mean|was it)|how (are you|come)|did (something|anything|i)|are (you|u) (ok|okay|sure|mad|upset|alright|angry|sad)|you (ok|okay|sure|seem|sound)|why|upset|bothering|hurt|wrong|was it|is it|i missed|talk to me|can we talk)\b/;
+  let tone: Tone = "unclear";
+  if (isPressure(text)) tone = "pressure";
+  else if (listen.test(text) || empathy.test(text) || acceptsInvitation)
+    tone = "listen";
+  else if (repair.test(text)) tone = "repair";
+  else if (topic || concern.test(text)) tone = "ask";
+  return { line, tone, topic };
 }
 
 export function progress(moves: Move[]) {
-  let heard = false;
-  let repaired = false;
-  let pressure = 0;
-  const discussed = new Set<Source>();
+  let outcome: Outcome = "talking";
+  let warned = false;
+  let engaged = false;
+  let previous = "";
+  let memory = false;
   for (const move of moves) {
-    if (move.clue) discussed.add(move.clue);
-    if (move.tone === "listen") heard = true;
-    if (move.tone === "repair" && discussed.size) repaired = true;
+    if (outcome !== "talking") break;
+    if (move.tone === "unclear") continue;
     if (move.tone === "pressure") {
-      pressure++;
-      heard = false;
+      if (warned) outcome = "left";
+      warned = true;
+      engaged = false;
+      continue;
     }
+    memory ||= !!move.topic;
+    if (move.tone === "listen" || move.tone === "repair") {
+      // Specific understanding can work immediately. A listener can also
+      // reach the same point through a conversation, with no evidence.
+      if (
+        !warned &&
+        (memory ||
+          (engaged && move.tone === "listen" && previous !== words(move.line)))
+      )
+        outcome = "open";
+      warned = false;
+    }
+    engaged = true;
+    previous = words(move.line);
   }
-  const outcome: Outcome =
-    pressure >= 2 ? "left" : heard && repaired ? "open" : "talking";
-  return { heard, repaired, pressure, discussed, outcome };
-}
-
-export function choices(story: Story, turns: Turn[], pins: Source[]): Move[] {
-  const state = progress(turns);
-  if (state.outcome !== "talking") return [];
-  const lines: Move[] = [];
-  const clue = pins.find((source) => !state.discussed.has(source));
-  if (clue) lines.push({ clue, tone: "ask", line: story.clues[clue].line });
-  if (state.discussed.size && !state.repaired) {
-    lines.push({
-      tone: "repair",
-      line: connected(story, state.discussed)
-        ? story.connection.apology
-        : story.apology,
-    });
-  }
-  if (!state.heard) {
-    lines.push({
-      tone: "listen",
-      line: state.pressure
-        ? "I’m sorry for pushing. I’m here to listen."
-        : state.discussed.size
-          ? "I’d like to hear how it felt, if you want to tell me."
-          : "You sound a little off. I’m here if you want to talk.",
-    });
-  }
-  if (!state.discussed.size && !clue) {
-    lines.push({
-      tone: "ask",
-      line: turns.length
-        ? "Can you help me understand what I missed?"
-        : "Did something happen earlier?",
-    });
-  }
-  lines.push({
-    tone: "pressure",
-    line: state.pressure
-      ? "Whatever. You’re making this a big deal."
-      : "Can’t you just tell me what’s wrong?",
-  });
-  return lines;
+  return { outcome, warned, engaged };
 }
 
 export function respond(
   story: Story,
   turns: Turn[],
-  move: Move,
-  generated?: string,
+  line: string,
+  generated?: Reply,
 ): Turn {
-  const state = progress([...turns, move]);
+  const move = interpret(story, turns, line);
+  if (generated) move.tone = generated.tone;
+  const { outcome } = progress([...turns, move]);
+  const last = turns.at(-1);
   let reply: string;
-  if (state.outcome === "open") reply = story.confession;
-  else if (state.outcome === "left")
-    reply = "i can’t do this right now. goodnight.";
-  else if (generated) reply = generated;
-  else if (move.clue) reply = story.clues[move.clue].reaction;
+  if (outcome === "open") reply = story.confession;
+  else if (outcome === "left")
+    reply = "i asked you to stop. i’m leaving this chat. goodnight.";
   else if (move.tone === "pressure")
     reply = "please don’t push me. i’ll go if you keep doing that.";
-  else if (move.tone === "repair")
-    reply = "thanks. it’s hard to say the rest of it out loud.";
-  else if (move.tone === "listen")
-    reply = state.discussed.size
-      ? "i want you to understand why that mattered to me"
-      : "i know. i just thought you’d remember.";
-  else reply = story.hint;
-  return { ...move, reply };
+  else if (generated) reply = generated.reply;
+  else if (move.tone === "unclear") {
+    if (/^(hi|hey|hello|yo)\b/.test(words(line))) reply = "hey. still here.";
+    else
+      reply =
+        last?.tone === "unclear"
+          ? "can you say that another way?"
+          : "i’m not sure what you mean?";
+  } else if (move.tone === "listen" || move.tone === "repair")
+    reply = story.invitation;
+  else if (move.topic && move.topic !== last?.topic)
+    reply = story.memories[move.topic].reaction;
+  else reply = !last || last.tone === "unclear" ? story.hint : story.invitation;
+  return { ...move, reply, live: !!generated };
+}
+
+export function askPippin(story: Story, turns: Turn[], line: string): Turn {
+  const text = words(line);
+  const { witnessed, detail } = story.pippin;
+  const saw = turns.some((turn) => turn.reply === witnessed);
+  const specific = story.memories.detail.pattern.test(text);
+  let reply: string;
+  if (/\b(thanks|thank you|ty)\b/.test(text))
+    reply = "Anytime! Hope you two are okay.";
+  else if (specific || (saw && !turns.some((turn) => turn.reply === detail)))
+    reply = detail;
+  else if (saw)
+    reply = "That’s all I know. You’ll have to ask Mira how she feels.";
+  else if (
+    mentioned(story, text) ||
+    line.includes("?") ||
+    /\b(mira|tonight|what|happened|tell me|saw|did you|loop|post|upset)\b/.test(
+      text,
+    )
+  )
+    reply = witnessed;
+  else reply = "Hey! Are you asking about Mira?";
+  return { line, reply, tone: "ask", live: false };
 }
 
 export type ChatRequest = {
   night: string;
-  previous: Turn[];
-  mentioned: Source[];
-  pressure: number;
-  move: { line: string; tone?: Tone; clue?: Source };
+  previous: { line: string; reply: string }[];
+  mentioned: Topic[];
+  warned: boolean;
+  move: { line: string; topic?: Topic };
 };
 
 export function requestFor(
   story: Story,
   turns: Turn[],
-  move: ChatRequest["move"],
+  line: string,
 ): ChatRequest {
-  const { discussed, pressure } = progress(turns);
+  // A switch to live text must never upload the local conversation.
+  const shared: Turn[] = [];
+  for (const turn of turns.slice(-5)) {
+    if (turn.live) shared.push(turn);
+    else shared.length = 0;
+  }
   return {
     night: story.id,
-    previous: turns.slice(-5),
-    mentioned: [...discussed],
-    pressure,
-    move,
+    previous: shared.map(({ line, reply }) => ({ line, reply })),
+    mentioned: [...new Set(shared.flatMap((turn) => turn.topic ?? []))],
+    warned: progress(turns).warned,
+    move: { line, topic: mentioned(story, words(line)) },
   };
 }
-
-export type Reply = { tone: Tone; reply: string };
 
 export function validReply(value: unknown): value is Reply {
   if (!value || typeof value !== "object") return false;

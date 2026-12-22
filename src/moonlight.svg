@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 80" width="192" height="160" shape-rendering="crispEdges">
+ <title>Moonlight wallpaper</title>
+ <defs>
+  <path id="spark" d="M0 -4h1v3h1v1h2v1H2v1H1v3H0V2h-1V1h-2V0h2v-1h1z"/>
+  <path id="moon" d="M0 -9h4v1H2v1H1v1H0v2h-1v5h1v2h1v1h2v1h6v1H8v1H7v1H5v1H-2V8h-2V7h-2V6h-1V4h-1V2h-1v-6h1v-2h1v-1h2v-1h2v-1z"/>
+  <path id="cloud" d="M0 0v-3h2v-2h4v-2h2v-2h2v-1h6v1h2v2h2v3h5v1h2v3z"/>
+ </defs>
+ <g fill="#848bd1">
+  <use href="#moon" x="23" y="31"/>
+  <use href="#cloud" x="56" y="67"/>
+  <use href="#spark" x="67" y="21"/>
+  <use href="#spark" x="22" y="64"/>
+  <path d="M4 45h2v2H4zM46 5h2v2h-2zM90 71h2v2h-2zM48 49h1v1h-1z"/>
+ </g>
+ <g fill="#adb7ef">
+  <use href="#moon" x="21" y="29"/>
+  <use href="#cloud" x="54" y="65"/>
+  <use href="#spark" x="66" y="20"/>
+  <use href="#spark" x="21" y="63"/>
+  <path d="M3 44h2v2H3zM45 4h2v2h-2zM89 70h2v2h-2zM47 48h1v1h-1zM36 22h1v2h2v1h-2v2h-1v-2h-2v-1h2zM82 40h2v2h-2z"/>
+ </g>
+</svg>

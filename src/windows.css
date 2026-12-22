@@ -1,0 +1,150 @@
+.window-manager {
+  display: grid;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.workspace {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
+.workspace .window[hidden],
+.workspace .dock[hidden] {
+  display: none;
+}
+.dock {
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  width: fit-content;
+  max-height: 100%;
+}
+.dock button {
+  flex: none;
+  width: 90px;
+  height: min(90px, 22dvh);
+  flex-direction: column;
+}
+.dock img {
+  width: 48px;
+  height: min(48px, 12dvh);
+  object-fit: contain;
+}
+.window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.window-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.bar,
+.window-controls,
+.taskbar,
+.tasks {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  flex: none;
+  height: 34px;
+  user-select: none;
+}
+.window > .bar {
+  touch-action: none;
+  cursor: move;
+}
+.window-controls {
+  margin-left: auto;
+}
+.window-menu {
+  margin: 0;
+  inset: auto;
+  width: min(332px, 96vw);
+  max-height: min(270px, calc(100dvh - 90px));
+  overflow: auto;
+}
+.window-menu:popover-open {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.window-menu :is(small, .menu-maximize) {
+  grid-column: 1 / -1;
+}
+.taskbar {
+  height: 46px;
+}
+.tasks {
+  min-width: 0;
+  flex: 1;
+}
+.task {
+  position: relative;
+  min-width: 0;
+}
+.task span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.resize {
+  position: absolute;
+  touch-action: none;
+  user-select: none;
+  width: 11px;
+  height: 11px;
+}
+.resize:is(.n, .s) {
+  left: 0;
+  width: 100%;
+  height: 4px;
+  cursor: ns-resize;
+}
+.resize:is(.w, .e) {
+  top: 0;
+  height: 100%;
+  width: 4px;
+  cursor: ew-resize;
+}
+.resize:is(.nw, .se) {
+  cursor: nwse-resize;
+}
+.resize:is(.ne, .sw) {
+  cursor: nesw-resize;
+}
+.resize:is(.n, .nw, .ne) {
+  top: 0;
+}
+.resize:is(.s, .sw, .se) {
+  bottom: 0;
+}
+.resize:is(.w, .nw, .sw) {
+  left: 0;
+}
+.resize:is(.e, .ne, .se) {
+  right: 0;
+}
+@media (max-width: 850px) {
+  .window > .bar {
+    cursor: default;
+  }
+  .taskbar {
+    height: 52px;
+  }
+  .task span {
+    display: none;
+  }
+  .task {
+    flex: 1;
+  }
+}

@@ -1,241 +1,726 @@
-import { ChevronDown, CircleQuestionMark, Wifi, X } from "lucide-preact";
-import { render } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
-import { type App, Apps } from "./apps";
+import {
+  ChevronDown,
+  CircleHelp,
+  Save as Disk,
+  FolderOpen,
+  LogOut,
+  Minus,
+  Play,
+  Settings,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-preact";
+import { type ComponentChildren, render } from "preact";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "preact/hooks";
+import { Apps, initialAppState } from "./apps";
 import { Chat } from "./chat";
-import { progress, type Turn } from "./game";
 import message from "./message.svg";
-import { type Source, type Story, stories } from "./stories";
+import {
+  loadSaves,
+  removeSave,
+  type Save,
+  type Snapshot,
+  saveGame,
+} from "./saves";
+import { type Story, stories } from "./stories";
+import { type AppId, WindowManager } from "./windows";
 import "./desktop.css";
 import "./apps.css";
 
-const shortcuts = ["Messages", "Loop", "Files", "Notes"] as const;
-const phone = window.matchMedia("(max-width: 850px)");
+const icons = {
+  Messages: message,
+  Loop: "/art/loop.svg",
+  Files: "/art/files.svg",
+  Notes: "/art/notes.svg",
+};
+const apps = Object.keys(icons) as AppId[];
+const wallpapers = ["Moonlight", "Skyline", "Classic"] as const;
+type Wallpaper = (typeof wallpapers)[number];
+type SystemDialog = "How to play" | "Settings" | "Continue" | "Choose a night";
+type Session = { snapshot: Snapshot; launch?: AppId };
 
-type Actions = { help: () => void; exit: () => void };
-
-export function openDesktop(
-  root: HTMLElement,
-  help: Actions["help"],
-  exit: Actions["exit"],
-) {
-  render(
-    <Desktop
-      help={help}
-      exit={() => {
-        render(null, root);
-        exit();
-      }}
-    />,
-    root,
-  );
+export function openDesktop(root: HTMLElement) {
+  render(<Desktop />, root);
 }
 
-function Desktop({ help, exit }: Actions) {
-  const [session, setSession] = useState({ story: stories[0], run: 0 });
-  const [enabled, setEnabled] = useState(false);
-  const menu = useRef<HTMLDialogElement>(null);
-  const index = stories.indexOf(session.story);
+let audio: AudioContext | undefined;
+function chime() {
+  if (!window.AudioContext) return;
+  audio ??= new AudioContext();
+  if (audio.state === "suspended") void audio.resume();
+  const now = audio.currentTime;
+  for (const [offset, pitch] of [
+    [0, 784],
+    [0.09, 1046],
+  ] as const) {
+    const note = audio.createOscillator();
+    const gain = audio.createGain();
+    note.frequency.value = pitch;
+    gain.gain.setValueAtTime(0.04, now + offset);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.25);
+    note.connect(gain).connect(audio.destination);
+    note.start(now + offset);
+    note.stop(now + offset + 0.26);
+  }
+}
+
+function preferences() {
+  try {
+    const theme = localStorage.getItem("its-fine.wallpaper");
+    return {
+      wallpaper: wallpapers.find((item) => item === theme) ?? wallpapers[0],
+      sound: localStorage.getItem("its-fine.sound") !== "off",
+    };
+  } catch {
+    return { wallpaper: wallpapers[0], sound: true };
+  }
+}
+
+function Desktop() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [dialog, show] = useState<SystemDialog | null>(null);
+  const [saves, setSaves] = useState(loadSaves);
+  const [available, setAvailable] = useState(false);
+  const [live, enable] = useState(false);
+  const [prefs, change] = useState(preferences);
+  const [notice, notify] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [hidden, minimize] = useState(false);
+  const current = useRef<Snapshot | null>(null);
+  const story =
+    stories.find((s) => s.id === session?.snapshot.night) ?? stories[0];
+  const index = stories.indexOf(story);
+
   useEffect(() => {
     fetch("/api/gemini")
       .then((r) => r.json())
-      .then((data) => setEnabled(data.enabled === true))
-      .catch(() => setEnabled(false));
+      .then((data) => setAvailable(data.enabled === true))
+      .catch(() => setAvailable(false));
+    const refresh = () => setSaves(loadSaves());
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
   }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => notify(""), 2800);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    try {
+      localStorage.setItem("its-fine.wallpaper", prefs.wallpaper);
+      localStorage.setItem("its-fine.sound", prefs.sound ? "on" : "off");
+    } catch {
+      // The desktop also works with site storage disabled.
+    }
+  }, [prefs]);
 
-  function start(story: Story) {
-    menu.current?.close();
-    setSession({ story, run: session.run + 1 });
+  function begin(night: Story, save?: Save, launch?: AppId) {
+    const snapshot: Snapshot = {
+      id:
+        save?.kind === "auto"
+          ? save.id
+          : (crypto.randomUUID?.() ??
+            crypto.getRandomValues(new Uint32Array(4)).join("-")),
+      night: save?.night ?? night.id,
+      apps: save?.apps ?? initialAppState,
+      layout: save?.layout,
+      chat: save?.chat,
+    };
+    if (prefs.sound) chime();
+    show(null);
+    minimize(false);
+    setFailed(false);
+    current.current = snapshot;
+    setSession({ snapshot, launch });
   }
 
-  return (
-    <main class="desktop">
-      <header class="system-bar">
-        <div class="brand">
-          <img width="30" src={message} alt="" /> It's Fine
+  function quit() {
+    show(null);
+    current.current = null;
+    setSession(null);
+    setSaves(loadSaves());
+    setFailed(false);
+    requestAnimationFrame(() => document.getElementById("start")?.focus());
+  }
+
+  const autosave = useCallback((snapshot: Snapshot) => {
+    if (current.current?.id !== snapshot.id) return;
+    current.current = snapshot;
+    setFailed(!saveGame(snapshot, "auto"));
+  }, []);
+
+  function manualSave(exit = false) {
+    if (!current.current || !saveGame(current.current, "manual")) {
+      setFailed(true);
+      return;
+    }
+    if (exit) quit();
+    setFailed(false);
+    notify("Saved on this device");
+  }
+
+  function toggleSound() {
+    if (!prefs.sound) chime();
+    change({ ...prefs, sound: !prefs.sound });
+  }
+
+  function startMenu(open: (app: AppId) => void) {
+    const items = session ? (
+      <>
+        <button
+          popovertarget="programs"
+          type="button"
+          onClick={() => show("Choose a night")}
+        >
+          <Play />
+          Choose a night
+        </button>
+        <button
+          popovertarget="programs"
+          type="button"
+          onClick={() => manualSave()}
+        >
+          <Disk />
+          Save Game
+        </button>
+        <button
+          popovertarget="programs"
+          type="button"
+          onClick={() => manualSave(true)}
+        >
+          <LogOut />
+          Save &amp; Quit
+        </button>
+      </>
+    ) : (
+      <>
+        <button
+          popovertarget="programs"
+          type="button"
+          onClick={() => minimize(false)}
+        >
+          <img src={message} alt="" />
+          It's Fine
+        </button>
+        {saves.length > 0 && (
+          <button
+            popovertarget="programs"
+            type="button"
+            onClick={() => show("Continue")}
+          >
+            <FolderOpen />
+            Saved games
+          </button>
+        )}
+      </>
+    );
+    return (
+      <>
+        <button class="start" type="button" popovertarget="programs">
+          <img src="/art/pc.svg" alt="" />
+          Start
+        </button>
+        <div id="programs" popover="auto" class="programs">
+          <div class="start-banner">It's Fine</div>
+          <div class="start-links">
+            {apps.map((app) => (
+              <button
+                popovertarget="programs"
+                key={app}
+                type="button"
+                onClick={() => open(app)}
+              >
+                <img src={icons[app]} alt="" />
+                {app}
+              </button>
+            ))}
+            <hr />
+            {items}
+            <hr />
+            <button
+              popovertarget="programs"
+              type="button"
+              onClick={() => show("Settings")}
+            >
+              <Settings />
+              Settings
+            </button>
+            <button
+              popovertarget="programs"
+              type="button"
+              onClick={() => show("How to play")}
+            >
+              <CircleHelp />
+              How to play
+            </button>
+          </div>
         </div>
+      </>
+    );
+  }
+
+  const tray = (
+    <>
+      {session && (
         <button
           type="button"
           class="night-menu"
           aria-haspopup="dialog"
-          onClick={() => menu.current?.showModal()}
+          onClick={() => show("Choose a night")}
         >
-          Night 0{index + 1}
-          <ChevronDown size={16} />
+          Night 0{index + 1} <ChevronDown size={14} />
+        </button>
+      )}
+      <div class="tray">
+        <button
+          type="button"
+          aria-label="Settings"
+          title="Settings"
+          onClick={() => show("Settings")}
+        >
+          <Settings size={18} />
         </button>
         <button
           type="button"
-          class="help"
-          aria-label="How to play"
-          onClick={help}
+          aria-label={prefs.sound ? "Mute sounds" : "Enable sounds"}
+          title={prefs.sound ? "Mute sounds" : "Enable sounds"}
+          onClick={toggleSound}
         >
-          <CircleQuestionMark size={19} />
-          <span>How to play</span>
+          {prefs.sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
         </button>
-        <Wifi size={18} aria-hidden="true" />
-        <time>
-          <span>{session.story.date}</span> 9:42 pm
-        </time>
-      </header>
-      <Room
-        key={session.run}
-        story={session.story}
-        enabled={enabled}
-        restart={() => start(session.story)}
-        next={() => start(stories[index + 1] ?? stories[0])}
-      />
-      <dialog ref={menu} class="night-picker" aria-labelledby="choose-night">
-        <h2 id="choose-night">Choose a night</h2>
-        <p>Starting a night or returning to the title ends this run.</p>
-        {stories.map((option, i) => (
-          <button
-            key={option.id}
-            class="line"
-            type="button"
-            onClick={() => start(option)}
-          >
-            <b>0{i + 1}</b> {option.name}{" "}
-            {option === session.story ? "(restart)" : ""}
-          </button>
-        ))}
-        <div class="picker-actions">
-          <button type="button" onClick={exit}>
-            Back to title
-          </button>
-          <button
-            type="button"
-            class="action"
-            onClick={() => menu.current?.close()}
-          >
-            Resume
+        <time>{session && <span>{story.date}</span>} 9:42 PM</time>
+      </div>
+    </>
+  );
+
+  const launch = (app: AppId) => begin(stories[0], saves[0], app);
+  const next = () => begin(stories[index + 1] ?? stories[0]);
+  // A fresh start uses an unplayed night first, then the least recently played.
+  const played = new Set(saves.map((save) => save.night));
+  const fresh =
+    stories.find((s) => !played.has(s.id)) ??
+    stories.find((s) => s.id === [...played].at(-1)) ??
+    stories[0];
+  const close = () => show(null);
+  return (
+    <main class="desktop" data-wallpaper={prefs.wallpaper}>
+      {session ? (
+        <Room
+          key={session.snapshot.id}
+          session={session}
+          story={story}
+          start={startMenu}
+          tray={tray}
+          sound={prefs.sound}
+          enabled={live && available}
+          onUnavailable={() => enable(false)}
+          save={autosave}
+          restart={() => begin(story)}
+          next={next}
+        />
+      ) : (
+        <div class="window-manager">
+          <div class="workspace welcome">
+            <section
+              class="launcher active"
+              id="title"
+              hidden={hidden}
+              aria-label="It's Fine"
+            >
+              <div class="splash">
+                <h1>It's Fine</h1>
+                <p>
+                  Your friend says she’s fine.
+                  <br />
+                  You know her better than that.
+                </p>
+              </div>
+              <div class="title-actions">
+                {saves.length > 0 && (
+                  <button
+                    class="big-button"
+                    type="button"
+                    onClick={() => show("Continue")}
+                  >
+                    <FolderOpen />
+                    Continue
+                  </button>
+                )}
+                <button
+                  class="big-button"
+                  id="start"
+                  type="button"
+                  onClick={() => begin(fresh)}
+                >
+                  <Play fill="currentColor" />
+                  Start game
+                </button>
+                <button
+                  class="big-button"
+                  id="instructions"
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => show("How to play")}
+                >
+                  <CircleHelp />
+                  How to play
+                </button>
+              </div>
+              <div class="bar">
+                <img src={message} alt="" /> It's Fine.exe
+                <div class="window-controls">
+                  <button
+                    type="button"
+                    aria-label="Minimize title"
+                    onClick={() => minimize(true)}
+                  >
+                    <Minus size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Close title"
+                    onClick={() => minimize(true)}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              </div>
+            </section>
+            <nav class="dock" aria-label="Desktop apps">
+              {apps.map((app) => (
+                <button
+                  type="button"
+                  key={app}
+                  aria-label={`Open ${app}`}
+                  onClick={() => launch(app)}
+                >
+                  <img src={icons[app]} alt="" />
+                  <span>{app}</span>
+                </button>
+              ))}
+            </nav>
+          </div>
+          <nav class="taskbar" aria-label="Taskbar">
+            {startMenu(launch)}
+            <div class="tasks">
+              <button
+                type="button"
+                class="task title-task"
+                aria-pressed={!hidden}
+                onClick={() => minimize(!hidden)}
+              >
+                <img src={message} alt="" />
+                It's Fine
+              </button>
+            </div>
+            {tray}
+          </nav>
+        </div>
+      )}
+      {failed ? (
+        <div class="notice error" role="alert">
+          Couldn’t save on this device. Check browser storage.{" "}
+          <button type="button" onClick={() => manualSave()}>
+            Retry
           </button>
         </div>
-      </dialog>
+      ) : (
+        notice && (
+          <div class="notice" role="status">
+            {notice}
+          </div>
+        )
+      )}
+      {dialog && (
+        <Dialog title={dialog} close={close}>
+          {dialog === "How to play" && (
+            <>
+              <p>
+                Type to Mira in <b>Messages</b>. Enter sends your reply. Shift +
+                Enter starts a new line. Ask Pippin for a second perspective.
+              </p>
+              <p>
+                Check <b>Earlier</b>, open a picture in <b>Files</b> or read a
+                comment on <b>Loop</b>. Write private reminders in <b>Notes</b>.
+              </p>
+              <p>
+                You win when your friend opens up. You lose if they leave the
+                chat. Take your time.
+              </p>
+              <p>
+                Use <b>Start</b> to save your game. <b>Night</b> lets you try a
+                different story.
+              </p>
+            </>
+          )}
+          {dialog === "Settings" && (
+            <>
+              <fieldset>
+                <legend>Wallpaper</legend>
+                {wallpapers.map((name: Wallpaper) => (
+                  <label key={name}>
+                    <input
+                      type="radio"
+                      name="wallpaper"
+                      checked={prefs.wallpaper === name}
+                      onChange={() => change({ ...prefs, wallpaper: name })}
+                    />
+                    {name}
+                  </label>
+                ))}
+              </fieldset>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={prefs.sound}
+                  onChange={toggleSound}
+                />
+                Desktop sounds
+              </label>
+              {available ? (
+                <>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={live}
+                      onChange={() => enable(!live)}
+                    />
+                    Use Gemini for Mira’s replies
+                  </label>
+                  <small>
+                    Gemini receives recent game chat and can incur charges. Keep
+                    it fictional. Pippin always replies locally.
+                  </small>
+                </>
+              ) : (
+                <p>Local replies are on. Gemini is unavailable.</p>
+              )}
+              <p>
+                Use the icon on a window’s title bar to arrange windows. Focus
+                that icon and use the arrow keys to move, or Shift + arrows to
+                resize.
+              </p>
+            </>
+          )}
+          {dialog === "Choose a night" && (
+            <>
+              <p>
+                Start a fresh conversation.{" "}
+                {failed
+                  ? "Your current game hasn’t been saved."
+                  : "You can return to this game with Continue."}
+              </p>
+              {stories.map((option, i) => (
+                <button
+                  key={option.id}
+                  class="line"
+                  type="button"
+                  onClick={() => begin(option)}
+                >
+                  <b>0{i + 1}</b>
+                  {option.name}
+                  {story === option ? " (restart)" : ""}
+                </button>
+              ))}
+              <button class="line" type="button" onClick={quit}>
+                <LogOut size={18} />
+                Back to title
+              </button>
+            </>
+          )}
+          {dialog === "Continue" && (
+            <SaveList
+              saves={saves}
+              resume={(save) => begin(story, save)}
+              refresh={() => setSaves(loadSaves())}
+            />
+          )}
+          <form method="dialog" class="dialog-actions">
+            <button type="submit">
+              {dialog === "How to play"
+                ? "Got it"
+                : dialog === "Choose a night"
+                  ? "Resume"
+                  : "Close"}
+            </button>
+          </form>
+        </Dialog>
+      )}
     </main>
   );
 }
 
-type RoomProps = {
-  story: Story;
-  enabled: boolean;
-  restart: () => void;
-  next: () => void;
-};
-
-function Room({ story, enabled, restart, next }: RoomProps) {
-  const [panel, setPanel] = useState<App | null>(phone.matches ? null : "Loop");
-  const [pins, setPins] = useState<Source[]>([]);
-  const [history, setHistory] = useState(false);
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const chat = useRef<HTMLElement>(null);
-  const companion = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    chat.current?.focus();
-  }, []);
-
-  function activate(app: App | null) {
-    setPanel(app);
-    requestAnimationFrame(() => (app ? companion : chat).current?.focus());
-  }
-
-  function pin(source: Source) {
-    setPins((old) => [source, ...old.filter((item) => item !== source)]);
-    setHistory(false);
-    if (phone.matches) setPanel(null);
-    requestAnimationFrame(() => chat.current?.focus());
-  }
-
+function SaveList({
+  saves,
+  resume,
+  refresh,
+}: {
+  saves: Save[];
+  resume: (save: Save) => void;
+  refresh: () => void;
+}) {
+  const [confirm, setConfirm] = useState<Save | null>(null);
+  const [error, setError] = useState(false);
   return (
-    <div class={`workspace ${panel ? "paired" : "solo"}`}>
-      <nav class="dock" aria-label="Desktop apps">
-        {shortcuts.map((app) => (
-          <button
-            type="button"
-            key={app}
-            aria-pressed={app === (panel ?? "Messages")}
-            onClick={() => activate(app === "Messages" ? null : app)}
-          >
-            <img
-              src={
-                app === "Messages" ? message : `/art/${app.toLowerCase()}.svg`
-              }
-              alt=""
-            />
-            {app}
-            {app === "Notes" && pins.length > 0 && (
-              <span class="badge" aria-hidden="true">
-                {pins.length}
-              </span>
-            )}
+    <>
+      <p>{saves.length ? "Saved on this device" : "No games saved"}</p>
+      {saves.map((save) => (
+        <div key={save.id + save.kind} class="save-row">
+          <button type="button" class="line" onClick={() => resume(save)}>
+            <b>{stories.find((story) => story.id === save.night)?.name}</b>
+            <small>
+              {save.kind === "auto" ? "Autosave" : "Manual"} ·{" "}
+              {new Date(save.time).toLocaleString()}
+            </small>
           </button>
-        ))}
-      </nav>
-      <section
-        tabIndex={-1}
-        ref={chat}
-        class="window messenger"
-        aria-label="Messages"
-      >
-        <div class="bar">
-          <img alt="" src={message} />
-          Messages
+          {confirm === save ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  if (removeSave(save)) {
+                    refresh();
+                    setConfirm(null);
+                  } else setError(true);
+                }}
+              >
+                Delete
+              </button>
+              <button type="button" onClick={() => setConfirm(null)}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              aria-label="Delete save"
+              onClick={() => setConfirm(save)}
+            >
+              <X size={17} />
+            </button>
+          )}
+        </div>
+      ))}
+      {error && <p role="alert">Unable to remove save.</p>}
+    </>
+  );
+}
+
+function Dialog({
+  children,
+  title,
+  close,
+}: {
+  children: ComponentChildren;
+  title: SystemDialog;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} aria-labelledby="dialog-title" onClose={close}>
+      <div class="bar">
+        <img src={message} alt="" />
+        <h2 id="dialog-title">{title}</h2>
+        <div class="window-controls">
           <button
             type="button"
-            class="clue-count"
-            onClick={() => activate("Notes")}
+            aria-label={`Close ${title}`}
+            onClick={() => ref.current?.close()}
           >
-            <img src="/art/notes.svg" alt="" />
-            {pins.length}/3 clues
+            <X size={16} />
           </button>
         </div>
-        <Chat
-          story={story}
-          pins={pins}
-          pin={pin}
-          history={history}
-          setHistory={setHistory}
-          enabled={enabled}
-          restart={restart}
-          next={next}
-          turns={turns}
-          setTurns={setTurns}
-        />
-      </section>
-      {panel && (
-        <section
-          tabIndex={-1}
-          class={`window companion ${panel.toLowerCase()}`}
-          ref={companion}
-          aria-label={panel}
-        >
-          <div class="bar">
-            <img src={`/art/${panel.toLowerCase()}.svg`} alt="" />
-            {panel}
-            <button
-              aria-label={`Close ${panel}`}
-              class="close"
-              type="button"
-              onClick={() => activate(null)}
-            >
-              <X size={18} />
-            </button>
-          </div>
-          <Apps
+      </div>
+      <div class="dialog-body">{children}</div>
+    </dialog>
+  );
+}
+
+type RoomProps = {
+  session: Session;
+  story: Story;
+  enabled: boolean;
+  sound: boolean;
+  start: (open: (app: AppId) => void) => ComponentChildren;
+  tray: ComponentChildren;
+  save: (snapshot: Snapshot) => void;
+  restart: () => void;
+  next: () => void;
+  onUnavailable: () => void;
+};
+
+function Room({
+  session,
+  story,
+  enabled,
+  sound,
+  start,
+  tray,
+  save,
+  restart,
+  next,
+  onUnavailable,
+}: RoomProps) {
+  const { snapshot } = session;
+  const [appsState, setApps] = useState(snapshot.apps);
+  const [chat, setChat] = useState(snapshot.chat);
+  const [layout, setLayout] = useState(snapshot.layout);
+  const [active, focus] = useState<AppId | null>(
+    session.launch ??
+      (snapshot.layout ? (snapshot.layout.visible.at(-1) ?? null) : "Messages"),
+  );
+  const [unread, setUnread] = useState(0);
+  const previous = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    save({ ...snapshot, chat, layout, apps: appsState });
+  }, [save, snapshot, chat, layout, appsState]);
+
+  useEffect(() => {
+    if (sound && previous.current !== null && unread > previous.current)
+      chime();
+    previous.current = unread;
+  }, [unread, sound]);
+  const props = { story, state: appsState, onChange: setApps };
+  return (
+    <WindowManager
+      icons={icons}
+      start={start}
+      tray={tray}
+      unread={unread}
+      launchApp={session.launch}
+      initial={snapshot.layout}
+      onChange={setLayout}
+      onActiveChange={focus}
+    >
+      {{
+        Messages: (
+          <Chat
             story={story}
-            app={panel}
-            pins={pins}
-            pin={pin}
-            discussed={[...progress(turns).discussed]}
-            explore={(source) => {
-              if (source === "history") {
-                setHistory(true);
-                activate(null);
-              } else activate(source === "files" ? "Files" : "Loop");
-            }}
+            enabled={enabled}
+            active={active === "Messages"}
+            initial={snapshot.chat}
+            onChange={setChat}
+            onUnread={setUnread}
+            onUnavailable={onUnavailable}
+            restart={restart}
+            next={next}
           />
-        </section>
-      )}
-    </div>
+        ),
+        Loop: <Apps app="Loop" {...props} />,
+        Files: <Apps app="Files" {...props} />,
+        Notes: <Apps app="Notes" {...props} />,
+      }}
+    </WindowManager>
   );
 }

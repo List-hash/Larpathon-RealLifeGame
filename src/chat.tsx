@@ -1,320 +1,496 @@
+import { Clock3, RotateCcw } from "lucide-preact";
+import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
-  ArrowLeft,
-  ArrowRight,
-  Clock3,
-  Heart,
-  Pencil,
-  Pin,
-  RotateCcw,
-  SendHorizontal,
-} from "lucide-preact";
-import { useEffect, useRef, useState } from "preact/hooks";
-import { SaveClue } from "./apps";
-import {
+  askPippin,
   type ChatRequest,
-  choices,
-  connected,
-  type Move,
   progress,
   requestFor,
   respond,
+  type Tone,
   type Turn,
+  tones,
   validReply,
 } from "./game";
-import type { Source, Story } from "./stories";
+import { type Story, type Topic, topics } from "./stories";
+
+const contacts = ["Mira", "Pippin"] as const;
+type Contact = (typeof contacts)[number];
+type Sent = { you: true; text: string; live: boolean; time: number };
+type Received = {
+  you: false;
+  text: string;
+  live: boolean;
+  count: number;
+  tone: Tone;
+  topic?: Topic;
+};
+type Thread = {
+  messages: (Sent | Received)[];
+  draft: string;
+  history: boolean;
+  unread: number;
+};
+export type ChatSave = Record<Contact, Thread> & { selected: Contact };
 
 type Props = {
   story: Story;
   enabled: boolean;
-  pins: Source[];
-  history: boolean;
-  setHistory: (show: boolean) => void;
-  pin: (source: Source) => void;
-  turns: Turn[];
-  setTurns: (turns: Turn[]) => void;
+  active: boolean;
+  initial?: ChatSave;
+  onChange?: (save: ChatSave) => void;
+  onUnread?: (count: number) => void;
+  onUnavailable?: () => void;
   restart: () => void;
   next: () => void;
 };
 
-function Bubble({ you = false, line }: { you?: boolean; line: string }) {
-  return (
-    <p class={you ? "bubble mine" : "bubble"}>
-      <span class="sr-only">{you ? "You" : "Mira"} </span>
-      {line}
-    </p>
-  );
+export function isChatSave(input: unknown): input is ChatSave {
+  if (!input || typeof input !== "object") return false;
+  const save = input as ChatSave;
+  if (!contacts.includes(save.selected)) return false;
+  return contacts.every((name) => {
+    const thread = save[name];
+    if (
+      !thread ||
+      !Array.isArray(thread.messages) ||
+      typeof thread.history !== "boolean" ||
+      typeof thread.draft !== "string" ||
+      !Number.isSafeInteger(thread.unread) ||
+      thread.unread < 0
+    )
+      return false;
+    let pending = 0;
+    let replies = 0;
+    for (const message of thread.messages) {
+      if (
+        !message ||
+        typeof message.live !== "boolean" ||
+        typeof message.text !== "string"
+      )
+        return false;
+      if (message.you === true && Number.isFinite(message.time)) pending++;
+      else if (
+        message.you === false &&
+        tones.includes(message.tone) &&
+        (message.topic === undefined || topics.includes(message.topic)) &&
+        Number.isSafeInteger(message.count) &&
+        message.count > 0 &&
+        message.count <= pending
+      ) {
+        pending -= message.count;
+        replies++;
+      } else return false;
+    }
+    return thread.unread <= replies;
+  });
 }
 
-async function generate(body: ChatRequest) {
+// A reply can arrive after newer messages. Keep the screen in chronological
+// order and consume only the messages that belonged to that batch.
+function conversation(messages: Thread["messages"]) {
+  const turns: Turn[] = [];
+  const pending: Sent[] = [];
+  for (const m of messages) {
+    if (m.you) pending.push(m);
+    else {
+      const line = pending
+        .splice(0, m.count)
+        .map((sent) => sent.text)
+        .join("\n");
+      turns.push({
+        line,
+        reply: m.text,
+        tone: m.tone,
+        topic: m.topic,
+        live: m.live,
+      });
+    }
+  }
+  return { turns, pending };
+}
+
+function deliver(thread: Thread, turn: Turn, count: number): Thread {
+  const { reply, tone, topic, live } = turn;
+  return {
+    ...thread,
+    messages: [
+      ...thread.messages,
+      { you: false, text: reply, count, tone, topic, live },
+    ],
+    unread: thread.unread + 1,
+  };
+}
+
+function startChat(story: Story, initial?: ChatSave): ChatSave {
+  const blank = { messages: [], draft: "", history: false, unread: 0 };
+  if (!initial) return { selected: "Mira", Mira: blank, Pippin: blank };
+  // Restore an interrupted turn once using local dialogue. Never resend it.
+  const chat = { ...initial };
+  for (const name of contacts) {
+    const { turns, pending } = conversation(chat[name].messages);
+    if (!pending.length || progress(turns).outcome !== "talking") continue;
+    const line = pending.map((m) => m.text).join("\n");
+    const answer = name === "Mira" ? respond : askPippin;
+    chat[name] = deliver(
+      chat[name],
+      answer(story, turns, line),
+      pending.length,
+    );
+  }
+  return chat;
+}
+
+async function generate(body: ChatRequest, signal: AbortSignal) {
   const res = await fetch("/api/gemini", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
   });
   if (!res.ok) return;
   const value: unknown = await res.json();
   return validReply(value) ? value : undefined;
 }
 
+function useConversation(
+  name: Contact,
+  thread: Thread,
+  story: Story,
+  enabled: boolean,
+  receive: (turn: Turn, count: number, failed: boolean) => void,
+) {
+  const { turns, pending } = useMemo(
+    () => conversation(thread.messages),
+    [thread.messages],
+  );
+  const state = useMemo(() => progress(turns), [turns]);
+  const busy = useRef(false);
+  const controller = useRef(new AbortController());
+  useLayoutEffect(() => () => controller.current.abort(), []);
+
+  useLayoutEffect(() => {
+    const first = pending[0];
+    const last = pending.at(-1);
+    if (!first || !last || busy.current || state.outcome !== "talking") return;
+    const deadline = Math.min(first.time + 4000, last.time + 1000);
+    const timer = window.setTimeout(
+      async () => {
+        busy.current = true;
+        const line = pending.map((m) => m.text).join("\n");
+        const { signal } = controller.current;
+        const live =
+          enabled &&
+          name === "Mira" &&
+          line.length <= 960 &&
+          pending.every((m) => m.live);
+        const ai = live
+          ? await generate(requestFor(story, turns, line), signal).catch(
+              () => undefined,
+            )
+          : undefined;
+        if (signal.aborted) return;
+        busy.current = false;
+        const turn =
+          name === "Mira"
+            ? respond(story, turns, line, ai)
+            : askPippin(story, turns, line);
+        receive(turn, pending.length, live && !ai);
+      },
+      Math.max(0, deadline - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [pending, enabled]);
+
+  return {
+    ...state,
+    typing: pending.length > 0 && state.outcome === "talking",
+  };
+}
+
+function Bubble({ name, text }: { name: string; text: string }) {
+  return (
+    <p class={name === "You" ? "bubble mine" : "bubble"}>
+      <b>{name}</b> <span>{text}</span>
+    </p>
+  );
+}
+
 export function Chat({
   story,
   enabled,
-  pins,
-  pin,
-  history,
-  setHistory,
-  turns,
-  setTurns,
+  active,
+  initial,
+  onChange,
+  onUnread,
+  onUnavailable,
   restart,
   next,
 }: Props) {
-  const [pending, setPending] = useState("");
-  const [custom, write] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [attachment, attach] = useState<Source | "">("");
-  const [error, report] = useState("");
+  const [chat, setChat] = useState(() => startChat(story, initial));
+  const [paused, setPaused] = useState(false);
   const log = useRef<HTMLDivElement>(null);
-  const sending = useRef(false);
-  const state = progress(turns);
-  const ended = state.outcome !== "talking";
-  const options = choices(story, turns, pins);
-
-  useEffect(() => {
-    if (pins.length) {
-      write(false);
-      attach(pins[0] ?? "");
-    }
-  }, [pins]);
-
-  useEffect(() => {
-    if (log.current)
-      log.current.scrollTop = history ? 0 : log.current.scrollHeight;
-  }, [history, turns, pending, custom]);
-
-  async function send(input: ChatRequest["move"]) {
-    if (sending.current || ended || !input.line.trim()) return;
-    sending.current = true;
-    setPending(input.line);
-    report("");
-    try {
-      const preset = input.tone && { ...input, tone: input.tone };
-      const final =
-        preset && progress([...turns, preset]).outcome !== "talking";
-      const [ai] = await Promise.all([
-        enabled && !final
-          ? generate(requestFor(story, turns, input)).catch(() => undefined)
-          : undefined,
-        new Promise((resolve) => setTimeout(resolve, 440)),
-      ]);
-      if (!ai && !preset) {
-        report(
-          "Gemini didn’t answer. Your draft is here. Retry or pick a reply.",
-        );
-        return;
+  const input = useRef<HTMLTextAreaElement>(null);
+  const composing = useRef(false);
+  const scroll = useRef(new Map<string, number>());
+  const name = chat.selected;
+  const { draft, history, messages, unread } = chat[name];
+  const page = history ? `${name}-history` : name;
+  const previousPage = useRef(page);
+  const live = enabled && !paused;
+  const counts = chat.Mira.unread + chat.Pippin.unread;
+  const mira = useConversation(
+    "Mira",
+    chat.Mira,
+    story,
+    live,
+    (turn, count, failed) => {
+      update("Mira", (thread) => deliver(thread, turn, count));
+      if (failed) {
+        setPaused(true);
+        onUnavailable?.();
       }
-      if (enabled && !final && !ai)
-        report("Gemini unavailable. Using a written reply.");
-      const move: Move = preset ?? { ...input, tone: ai?.tone ?? "ask" };
-      const turn = respond(story, turns, move, ai?.reply);
-      setTurns([...turns, turn]);
-      setDraft("");
-      attach("");
-      write(false);
-    } finally {
-      sending.current = false;
-      setPending("");
-    }
+    },
+  );
+  const pippin = useConversation(
+    "Pippin",
+    chat.Pippin,
+    story,
+    false,
+    (turn, count) => update("Pippin", (thread) => deliver(thread, turn, count)),
+  );
+  const state = name === "Mira" ? mira : pippin;
+  const ended = state.outcome !== "talking";
+  const offline = state.outcome === "left";
+  const mood =
+    name === "Pippin"
+      ? "normal"
+      : state.outcome === "open"
+        ? "happy"
+        : state.warned
+          ? "upset"
+          : state.engaged
+            ? "normal"
+            : "worried";
+
+  function update(contact: Contact, change: (thread: Thread) => Thread) {
+    setChat((current) => ({ ...current, [contact]: change(current[contact]) }));
+  }
+
+  useLayoutEffect(() => {
+    if (enabled) setPaused(false);
+  }, [enabled]);
+  useLayoutEffect(() => {
+    onChange?.(chat);
+  }, [chat]);
+  useLayoutEffect(() => {
+    onUnread?.(counts);
+  }, [counts]);
+  useLayoutEffect(() => {
+    if (active && !history && unread)
+      update(name, (thread) => ({ ...thread, unread: 0 }));
+  }, [active, page, unread]);
+  useLayoutEffect(() => {
+    const view = log.current;
+    if (view)
+      view.scrollTop =
+        scroll.current.get(page) ?? (history ? 0 : view.scrollHeight);
+  }, [page, messages, active]);
+  useLayoutEffect(() => {
+    if (active && previousPage.current !== page)
+      input.current?.focus({ preventScroll: true });
+    previousPage.current = page;
+  }, [page]);
+
+  function send() {
+    const text = draft.trim();
+    if (!text || ended || history) return;
+    scroll.current.delete(page);
+    update(name, (thread) => ({
+      ...thread,
+      messages: [
+        ...thread.messages,
+        { you: true, text, time: Date.now(), live: live && name === "Mira" },
+      ],
+      draft: "",
+    }));
+    input.current?.focus({ preventScroll: true });
   }
 
   return (
     <>
       <div class="contact">
-        <img class="portrait" src="/art/mira.svg" alt="" />
+        <div
+          class={`portrait ${name.toLowerCase()}`}
+          data-mood={mood}
+          aria-hidden="true"
+        />
         <div>
-          <h2>Mira</h2>
-          <small class={state.outcome === "left" ? "offline" : "online"}>
-            {state.outcome === "left"
-              ? "Offline"
-              : pending
-                ? "Typing…"
-                : enabled
-                  ? "Online · Gemini"
-                  : "Online"}
+          <h2>{name}</h2>
+          <small class={offline ? "offline" : "online"}>
+            {offline ? "Offline" : state.typing ? "Typing…" : "Online"}
           </small>
         </div>
         <button
           type="button"
           class="history"
-          onClick={() => setHistory(!history)}
+          onClick={() =>
+            update(name, (thread) => ({ ...thread, history: !history }))
+          }
         >
-          {history ? (
-            <>
-              <ArrowLeft size={16} />
-              Tonight
-            </>
-          ) : (
-            <>
-              <Clock3 size={16} />
-              Earlier
-            </>
-          )}
+          <Clock3 size={16} />
+          {history ? "Tonight" : "Earlier"}
         </button>
       </div>
-      {history ? (
-        <>
-          <div class="thread">
-            <div class="stamp">Yesterday</div>
-            {story.history.map((line, i) => (
-              <Bubble key={line} you={i === 1} line={line} />
-            ))}
-          </div>
-          <div class="composer saved-history">
-            <SaveClue source="history" pins={pins} pin={pin} />
-          </div>
-        </>
-      ) : (
-        <>
-          <div
-            ref={log}
-            class="thread"
-            role="log"
-            aria-label="Tonight’s chat"
-            aria-live="polite"
+      <div class="contacts">
+        {contacts.map((contact) => (
+          <button
+            type="button"
+            key={contact}
+            aria-pressed={contact === name}
+            onClick={() =>
+              setChat((current) => ({ ...current, selected: contact }))
+            }
           >
-            <div class="stamp">Today · 9:42 pm</div>
-            <Bubble you line={story.opener} />
-            <Bubble line="it’s fine." />
-            <Bubble line="really. don’t worry about it." />
-            {turns.map((turn) => (
-              <div key={turn} class="exchange">
-                <Bubble you line={turn.line} />
-                <Bubble line={turn.reply} />
-              </div>
-            ))}
-            {state.outcome === "open" && connected(story, state.discussed) && (
-              <Bubble line={story.connection.followUp} />
+            <span
+              class={
+                contact === "Mira" && mira.outcome === "left"
+                  ? "light offline"
+                  : "light online"
+              }
+            />
+            {contact}
+            {!!chat[contact].unread && (
+              <span class="badge">{chat[contact].unread}</span>
             )}
-            {pending && (
+          </button>
+        ))}
+      </div>
+      <div
+        ref={log}
+        class="thread"
+        role="log"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: This pane must be scrollable by keyboard.
+        tabIndex={0}
+        aria-label={history ? "Yesterday’s chat" : "Tonight’s chat"}
+        aria-live="polite"
+        onScroll={(e) => {
+          const view = e.currentTarget;
+          if (!view.clientHeight) return;
+          if (
+            !history &&
+            view.scrollTop + view.clientHeight >= view.scrollHeight - 2
+          )
+            scroll.current.delete(page);
+          else scroll.current.set(page, view.scrollTop);
+        }}
+      >
+        <div class="stamp">{history ? "Yesterday" : "Today · 9:42 pm"}</div>
+        {history ? (
+          (name === "Mira" ? story.history : story.pippin.history).map(
+            (line, i) => (
+              <Bubble key={line} name={i === 1 ? "You" : name} text={line} />
+            ),
+          )
+        ) : (
+          <>
+            {name === "Mira" ? (
               <>
-                <Bubble you line={pending} />
-                <div class="bubble typing">•••</div>
+                <Bubble name="You" text={story.opener} />
+                <Bubble name="Mira" text="it’s fine." />
+                <Bubble name="Mira" text="really. don’t worry about it." />
               </>
+            ) : (
+              <Bubble name="Pippin" text={story.pippin.opener} />
             )}
+            {messages.map((m) => (
+              <Bubble key={m} name={m.you ? "You" : name} text={m.text} />
+            ))}
+            {state.typing && <div class="typing">{name} is typing…</div>}
+          </>
+        )}
+      </div>
+      {history ? (
+        <div class="composer saved-history">
+          <small class="chat-status">Earlier messages · Read only</small>
+        </div>
+      ) : ended ? (
+        <div class="composer ending">
+          <h3 aria-live="polite">
+            {offline ? "Mira left the chat" : "Mira opened up"}
+          </h3>
+          <div>
+            <button class="history" type="button" onClick={restart}>
+              <RotateCcw size={16} />
+              Replay
+            </button>
+            <button class="action" type="button" onClick={next}>
+              Next night
+            </button>
           </div>
-          {ended ? (
-            <div class="composer ending">
-              <h3 aria-live="polite">
-                {state.outcome === "open" ? (
-                  <>
-                    <Heart fill="#fa92a5" />
-                    Mira opened up
-                  </>
-                ) : (
-                  "Mira left the chat"
-                )}
-              </h3>
-              <div>
-                <button class="history" type="button" onClick={restart}>
-                  <RotateCcw size={16} />
-                  Replay
-                </button>
-                <button class="action" type="button" onClick={next}>
-                  Next night
-                  <ArrowRight size={16} />
-                </button>
-              </div>
-            </div>
+        </div>
+      ) : (
+        <div class="composer">
+          <form
+            class="draft"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          >
+            <textarea
+              ref={input}
+              aria-label="Your reply"
+              placeholder={`Message ${name}…`}
+              rows={2}
+              maxLength={480}
+              value={draft}
+              onCompositionStart={() => {
+                composing.current = true;
+              }}
+              onCompositionEnd={() => {
+                composing.current = false;
+              }}
+              onBlur={() => {
+                composing.current = false;
+              }}
+              onInput={(event) => {
+                const value = event.currentTarget.value;
+                update(name, (thread) => ({ ...thread, draft: value }));
+              }}
+              onKeyDown={(e) => {
+                if (
+                  e.key !== "Enter" ||
+                  e.shiftKey ||
+                  composing.current ||
+                  e.isComposing ||
+                  e.keyCode === 229
+                )
+                  return;
+                e.preventDefault();
+                if (!e.repeat) send();
+              }}
+            />
+            <button
+              type="submit"
+              class="action"
+              disabled={!draft.trim()}
+              aria-label="Send reply"
+            >
+              Send
+            </button>
+          </form>
+          {paused && name === "Mira" ? (
+            <small class="error" role="status">
+              Live replies paused. You can keep chatting locally.
+            </small>
           ) : (
-            <div class="composer">
-              <div class="prompt">
-                <span>{custom ? "Write a reply" : "Choose a reply"}</span>
-                {enabled && (
-                  <button
-                    type="button"
-                    disabled={!!pending}
-                    onClick={() => write(!custom)}
-                  >
-                    <Pencil size={14} />
-                    {custom ? "Pick a reply" : "Write your own"}
-                  </button>
-                )}
-              </div>
-              {error && (
-                <small role="status" class="error">
-                  {error}
-                </small>
-              )}
-              {custom ? (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    send({ line: draft.trim(), clue: attachment || undefined });
-                  }}
-                >
-                  <small>
-                    Gemini receives your game chat. Keep it fictional.
-                  </small>
-                  {pins.length > 0 && (
-                    <select
-                      aria-label="Mention a clue"
-                      value={attachment}
-                      onChange={(e) =>
-                        attach(e.currentTarget.value as Source | "")
-                      }
-                    >
-                      <option value="">No clue attached</option>
-                      {pins.map((source) => (
-                        <option key={source} value={source}>
-                          {story.clues[source].title}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <div class="draft">
-                    <input
-                      aria-label="Your reply"
-                      placeholder="Message Mira…"
-                      maxLength={240}
-                      disabled={!!pending}
-                      value={draft}
-                      onInput={(e) => setDraft(e.currentTarget.value)}
-                    />
-                    <button
-                      type="submit"
-                      class="action"
-                      disabled={!!pending || !draft.trim()}
-                      aria-label="Send reply"
-                    >
-                      <SendHorizontal size={20} />
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <div class="replies">
-                  {options.map((move) => (
-                    <button
-                      type="button"
-                      class={move.clue ? "line evidence" : "line"}
-                      key={move.line}
-                      disabled={!!pending}
-                      onClick={() => send(move)}
-                    >
-                      {move.clue && <Pin size={15} />}
-                      {move.line}
-                      <ArrowRight size={16} />
-                    </button>
-                  ))}
-                  {!pins.length && turns.length > 0 && (
-                    <small>
-                      Save a clue from Earlier, Loop or Files to unlock a reply.
-                    </small>
-                  )}
-                </div>
-              )}
-            </div>
+            <small class="chat-status">
+              {live && name === "Mira"
+                ? "Gemini receives your game chat. Keep it fictional."
+                : "Shift + Enter for a new line"}
+            </small>
           )}
-        </>
+        </div>
       )}
     </>
   );

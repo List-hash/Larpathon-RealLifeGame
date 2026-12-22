@@ -6,7 +6,7 @@ Your friend is clearly upset and keeps saying “it’s fine.” You’re at you
 
 **Win** when the upset friend chooses to explain what’s really bothering them, by text or on a call. **Lose** if that friend deliberately leaves the conversation. They can still be upset when they open up. Solving their problem is optional.
 
-This document describes the intended game. The [existing prototype](README.md) is an earlier experiment with three fixed nights, preset replies and automatic clue collection. Feature design is still in progress.
+This document describes the intended game. The [playable build](README.md) has three prepared nights, typed conversations, a windowed desktop and local saves. The remaining features below are still in design.
 
 ## Agreed direction
 

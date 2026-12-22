@@ -1,32 +1,20 @@
-export const sources = ["history", "loop", "files"] as const;
-export type Source = (typeof sources)[number];
+export const topics = ["promise", "event", "detail"] as const;
+export type Topic = (typeof topics)[number];
 
-export const sourceNames = {
-  history: "Old messages",
-  loop: "Loop",
-  files: "Files",
-};
-
-type Clue = {
-  title: string;
-  note: string;
-  line: string;
+type Memory = {
+  pattern: RegExp;
+  fact: string;
   reaction: string;
 };
 
-type Detail = {
-  name: string;
-  x: number;
-  y: number;
-  description?: string;
-};
+type History = [string, string, string];
 
 export type Story = {
   id: string;
   name: string;
   date: string;
   opener: string;
-  history: [string, string, string];
+  history: History;
   post: {
     owner: string;
     handle: string;
@@ -39,19 +27,18 @@ export type Story = {
     name: string;
     alt: string;
     detail: string;
-    spots: Detail[];
     sidecar: string;
     memo: string;
   };
-  clues: Record<Source, Clue>;
-  connection: {
-    pair: [Source, Source];
-    insight: string;
-    apology: string;
-    followUp: string;
+  memories: Record<Topic, Memory>;
+  pippin: {
+    history: History;
+    opener: string;
+    witnessed: string;
+    detail: string;
   };
   hint: string;
-  apology: string;
+  invitation: string;
   confession: string;
 };
 
@@ -78,50 +65,45 @@ export const stories: [Story, ...Story[]] = [
     file: {
       name: "front-row.png",
       alt: "The stage after the show, with a microphone and a chair beside a lamp.",
-      spots: [
-        {
-          name: "Microphone",
-          x: 42,
-          y: 40,
-          description: "Mira finally got the tall mic stand she asked for.",
-        },
-        { name: "Pink scarf", x: 65, y: 77 },
-      ],
       detail:
         "8:03 pm · Sent by Mira after the last song. The scarf is still on the chair by the lamp.",
       sidecar: "setlist.txt",
       memo: "Open mic at The Lantern. Doors at 7. Mira closes with an original at 7:55. Ask for a recording tomorrow.",
     },
-    clues: {
-      history: {
-        title: "A promise at seven",
-        note: "I said I’d be the face Mira could look for if she got nervous.",
-        line: "I said I’d be there at seven. I let you down.",
+    memories: {
+      promise: {
+        pattern:
+          /\b(promise[ds]?|seven|7|nervous|scared|show up|be there|let you down|didnt come|wasnt there|didnt make it|waiting|late|stood you up)\b/,
+        fact: "The player promised to be there at seven so Mira could look at them if she got nervous.",
         reaction: "i kept looking up when the door opened",
       },
-      loop: {
-        title: "The empty chair",
-        note: "Someone found Mira’s scarf on an empty front-row chair after the show.",
-        line: "That empty chair in the café post… was it for me?",
-        reaction: "yeah. i saved it even after they started packing up",
-      },
-      files: {
-        title: "A photo after the set",
-        note: "Mira photographed the reserved seat after the last song.",
-        line: "I just saw your photo. You kept my seat all night.",
+      event: {
+        pattern:
+          /\b(song|set|lantern|cafe|gig|show|stage|concert|open mic|performance|performing|missed|verse|playing|sang)\b/,
+        fact: "Mira closed the open mic with her first original song. The player missed it.",
         reaction: "i thought maybe you’d make it for the last verse",
       },
+      detail: {
+        pattern: /\b(chair|seat|scarf|lamp|front row)\b/,
+        fact: "Mira left her scarf on a front-row seat for the player until after the show.",
+        reaction: "i saved it even after they started packing up",
+      },
     },
-    connection: {
-      pair: ["history", "files"],
-      insight:
-        "The scarf marked the seat I promised to take. Mira left it there until the song was over.",
-      apology:
-        "I’m sorry you had to look at that scarf when I promised you’d see me.",
-      followUp: "if you’re still up, i could play it for you now?",
+    pippin: {
+      history: [
+        "Is the Lantern still doing that awful cinnamon coffee?",
+        "The one that tastes like candles? Yep.",
+        "Excellent. See you there tomorrow!",
+      ],
+      opener: "Just got home. My ears are STILL ringing.",
+      witnessed:
+        "Mira played last. Every time the door opened she looked up, even in the middle of the song.",
+      detail:
+        "I tried to sit by the lamp and she said the seat was taken. Her pink scarf was still there when we left.",
     },
     hint: "do you remember what you said when i told you i was nervous?",
-    apology: "I’m sorry I missed your first set. I should’ve called.",
+    invitation:
+      "i kept thinking about that seat by the lamp. can i tell you something a bit embarrassing?",
     confession:
       "i was scared to play that song. i thought if i could see you, i’d be okay. then i looked up and all i could see was my stupid pink scarf. it hurt.",
   },
@@ -148,51 +130,45 @@ export const stories: [Story, ...Story[]] = [
     file: {
       name: "demo-cover.png",
       alt: "A cassette with two stickers. Headphones sit beside it.",
-      spots: [
-        { name: "Padlock sticker", x: 68, y: 31 },
-        {
-          name: "Headphones",
-          x: 10,
-          y: 40,
-          description:
-            "The same lavender headphones we picked out last summer.",
-        },
-      ],
       detail:
         "Yesterday · Shared by Mira with one person. Original album name “for your ears only”.",
       sidecar: "tracklist.txt",
       memo: "Take 01. Scratch vocal with the laugh. Take 02. Instrumental. Ask Mira which version, if any, she wants to put out.",
     },
-    clues: {
-      history: {
-        title: "Just between us",
-        note: "I promised the voice memo would stay between the two of us.",
-        line: "I promised you that recording would stay between us.",
+    memories: {
+      promise: {
+        pattern:
+          /\b(promise[ds]?|between us|just (me|us)|only me|permission|consent|trust(ed)?|secret|without asking)\b/,
+        fact: "The player promised the voice memo would stay between the two of them.",
         reaction: "i sent it because i thought you meant that",
       },
-      loop: {
-        title: "Someone shared it",
-        note: "A listener has already passed the rough recording to the group.",
-        line: "The demo’s being shared. I never asked if that was okay.",
+      event: {
+        pattern:
+          /\b(demo|laugh(ing)?|share[ds]?|sharing|song|recording|group|post(ed|ing)?|voice memo|take it down|delete|remove)\b/,
+        fact: "The player posted the demo. Someone shared the part with Mira’s laugh with the group.",
         reaction: "someone just sent me a voice note doing the laugh back",
       },
-      files: {
-        title: "A private album",
-        note: "The demo cover came from Mira’s album for one listener.",
-        line: "You marked the demo private. I missed that.",
+      detail: {
+        pattern: /\b(lock|padlock|private|ears only|album|cassette|sticker)\b/,
+        fact: "Mira marked the demo cover with a little lock. The album was private.",
         reaction: "i thought the little lock made it pretty clear",
       },
     },
-    connection: {
-      pair: ["history", "loop"],
-      insight:
-        "The very moment Mira asked me to keep private is the one people keep passing around.",
-      apology:
-        "You trusted me with that laugh. I’m sorry. I’ll take it down and ask the group to delete it.",
-      followUp: "can you stay here while i work out what to say to the group?",
+    pippin: {
+      history: [
+        "You left your headphones here AGAIN.",
+        "Hang onto them until Saturday?",
+        "Sure, but they’re getting their own shelf at this rate.",
+      ],
+      opener: "Has the group chat been this busy all day??",
+      witnessed:
+        "I sent your Loop post to the group. We all heard Mira’s song. I thought it was out already?",
+      detail:
+        "They keep replaying the bit where she laughs. I have no idea if she’s seen the messages.",
     },
     hint: "did you read the message i sent with the recording?",
-    apology: "I’m sorry. I’ll take it down and ask people to delete it.",
+    invitation:
+      "everyone keeps saying they like the laugh. can i tell you why that feels weird?",
     confession:
       "i was proud enough to let you hear it. i wasn’t ready for everyone to hear me mess up and laugh. i need to know i can send you things just for you.",
   },
@@ -218,51 +194,46 @@ export const stories: [Story, ...Story[]] = [
     file: {
       name: "tidepool-original.png",
       alt: "The full poster has a paper strip with two signatures at the bottom.",
-      spots: [
-        {
-          name: "Ocean",
-          x: 23,
-          y: 53,
-          description:
-            "There are tiny white flecks of sea foam in the waves. Mira drew every one.",
-        },
-        { name: "Bottom margin", x: 93, y: 85 },
-      ],
       detail:
-        "Original export · The strip below the waves reads “Illustration by Mira / Lettering by Nightbus”. The printed crop lost that strip.",
+        "Original export · The strip below the waves reads “Illustration by Mira / Lettering by Nightbus”.",
       sidecar: "print-order.txt",
       memo: "Tidepool. 80 copies, trim to edge. Order placed from the Nightbus account. Reprints available Monday.",
     },
-    clues: {
-      history: {
-        title: "A copy for her mum",
-        note: "I promised both names would be on Mira’s first printed artwork.",
-        line: "I promised both our names would be on that poster.",
+    memories: {
+      promise: {
+        pattern:
+          /\b(promise[ds]?|both (our )?names|mum|mom|mother|first print)\b/,
+        fact: "The player promised both names would be on Mira’s first printed artwork.",
         reaction: "i told my mum to look for mine",
       },
-      loop: {
-        title: "The wrong artist",
-        note: "My caption made it sound like I drew the entire poster.",
-        line: "My post made people think I drew your waves.",
+      event: {
+        pattern:
+          /\b(poster[s]?|art(ist|work)?|drawing|drew|caption|post(ed)?|waves|ocean|tidepool|festival|comment)\b/,
+        fact: "The player’s caption made people think they drew Mira’s waves.",
         reaction: "i saw that comment. i waited for you to correct it",
       },
-      files: {
-        title: "Cut off in print",
-        note: "The original has Mira’s illustration credit. The printed crop lost it.",
-        line: "I checked the original. Your credit got cut off.",
+      detail: {
+        pattern:
+          /\b(credit(ed)?|name|signature|cropp?ed|crop|margin|cut off|trim(med)?|illustration|reprint|bottom|left (you|it) off)\b/,
+        fact: "The original has Mira’s illustration credit. The printed crop lost it.",
         reaction: "yeah. all those hours and the last inch is gone",
       },
     },
-    connection: {
-      pair: ["loop", "files"],
-      insight:
-        "The crop hid Mira’s signature. My caption gave everyone the wrong artist.",
-      apology:
-        "I’m sorry I took credit for your waves. I’ll correct the caption and get the posters reprinted.",
-      followUp: "i’d like to be the one to give mum the new copy.",
+    pippin: {
+      history: [
+        "Do the stalls at the pier take cash?",
+        "They do. Why?",
+        "Festival snacks. I’m planning ahead.",
+      ],
+      opener: "Just walked past the new festival posters!",
+      witnessed:
+        "I saw Mira showing her mum one of the posters. They stood there looking at the bottom for ages.",
+      detail:
+        "I couldn’t find either of your names on it. Your post made me think you did all the art. Did I get that wrong?",
     },
     hint: "compare the version i sent with the one you posted",
-    apology: "I’m sorry. I’ll correct the post and fix the print run.",
+    invitation:
+      "i took mum to see the poster today. do you want to know what she said?",
     confession:
       "i’ve never had my name on something in a shop before. i took my mum to see it and she asked which bit was mine. i felt invisible.",
   },
