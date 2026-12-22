@@ -3,6 +3,11 @@ import { askPippin, progress, respond, type Turn } from "../src/game";
 import { stories, topics } from "../src/stories";
 
 const examples = {
+  booth: [
+    "Was this our tradition?",
+    "You wanted a picture?",
+    "I cut out the blurry one.",
+  ],
   encore: [
     "You were nervous?",
     "How was the open mic?",
@@ -102,4 +107,16 @@ test("unclear messages, repeated apologies and misunderstood intent do not decid
   ]) {
     expect(respond(story, [], line).tone).toBe("pressure");
   }
+});
+
+test("a casual question cannot win on the model's tone label alone", () => {
+  const story = stories.find((s) => s.id === "booth");
+  if (!story) throw new Error("Missing booth story");
+  const first = respond(story, [], "Did you like any of the booth photos?", {
+    tone: "listen",
+    reply: "i liked that last one.",
+  });
+  expect(first.reply).toBe("i liked that last one.");
+  expect(progress([first]).outcome).toBe("talking");
+  expect(respond(story, [first], "Tell me more.").reply).toBe(story.confession);
 });

@@ -7,7 +7,7 @@ import {
   Search,
   X,
 } from "lucide-preact";
-import type { TargetedDragEvent } from "preact";
+import type { RefObject, TargetedDragEvent } from "preact";
 import { Call } from "./call";
 import type { Battery, Variation } from "./energy";
 import { type PhotoId, photoDragType, photoIds, photos } from "./library";
@@ -15,11 +15,12 @@ import { Picture } from "./picture";
 import { newId, play, settle } from "./play";
 import "./chat.css";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { type Contact, contacts, friend, handles } from "./friends";
 import {
-  askPippin,
   progress,
+  replyTo,
   requestFor,
-  respond,
+  spokenTurn,
   type Tone,
   type Turn,
   tones,
@@ -27,8 +28,6 @@ import {
 } from "./game";
 import { type Story, type Topic, topics } from "./stories";
 
-const contacts = ["Mira", "Pippin"] as const;
-export type Contact = (typeof contacts)[number];
 type Sent = {
   you: true;
   text: string;
@@ -44,8 +43,11 @@ type Consequence = {
   invited: boolean;
   promised: boolean;
   witnessed?: boolean;
+  detail?: boolean;
+  opened?: boolean;
 };
 type Received = {
+  gemini?: boolean;
   you: false;
   text: string;
   live: boolean;
@@ -61,10 +63,14 @@ type Thread = {
   history: boolean;
   unread: number;
 };
-export type ChatSave = Record<Contact, Thread> & { selected: Contact };
+type ChatState = Record<Contact, Thread> & { selected: Contact };
+export type ChatSave = Omit<ChatState, "June" | "Sol"> &
+  Partial<Pick<ChatState, "June" | "Sol">>;
 
 type Props = {
   battery: Battery;
+  gemini: boolean;
+  openChat: RefObject<((name: Contact) => void) | null>;
   variation?: Variation;
   openNotes: () => void;
   messagesOpen: boolean;
@@ -86,6 +92,12 @@ export function isChatSave(input: unknown): input is ChatSave {
   return contacts.every((name) => {
     const thread = save[name];
     if (
+      thread === undefined &&
+      (name === "June" || name === "Sol") &&
+      name !== save.selected
+    )
+      return true;
+    if (
       !thread ||
       !Array.isArray(thread.messages) ||
       (thread.attachment !== undefined &&
@@ -100,7 +112,8 @@ export function isChatSave(input: unknown): input is ChatSave {
               tones.includes(e.tone) &&
               (e.topic === undefined || topics.includes(e.topic)) &&
               typeof e.invited === "boolean" &&
-              typeof e.promised === "boolean",
+              typeof e.promised === "boolean" &&
+              (e.opened === undefined || typeof e.opened === "boolean"),
           ))) ||
       typeof thread.history !== "boolean" ||
       typeof thread.draft !== "string" ||
@@ -143,7 +156,7 @@ export function isChatSave(input: unknown): input is ChatSave {
 
 // A reply can arrive after newer messages. Keep the screen in chronological
 // order and consume only the messages that belonged to that batch.
-function conversation(thread: Thread, story: Story) {
+function conversation(thread: Thread, story: Story, name: Contact) {
   const { messages, effects } = thread;
   const turns: Turn[] = [];
   const pending: Sent[] = [];
@@ -160,6 +173,7 @@ function conversation(thread: Thread, story: Story) {
         tone: m.tone,
         topic: m.topic,
         live: m.live,
+        gemini: m.gemini === true,
       });
     }
   }
@@ -171,11 +185,14 @@ function conversation(thread: Thread, story: Story) {
       line: effect.tone,
       reply: effect.invited
         ? story.invitation
-        : effect.witnessed
-          ? story.pippin.witnessed
-          : "",
+        : name !== "Mira" && effect.witnessed
+          ? friend(story, name).witnessed
+          : name !== "Mira" && effect.detail
+            ? friend(story, name).detail
+            : "",
       live: false,
       promised: effect.promised,
+      opened: effect.opened,
     });
   }
   return { turns, pending };
@@ -187,26 +204,40 @@ function deliver(thread: Thread, turn: Turn, count: number): Thread {
     ...thread,
     messages: [
       ...thread.messages,
-      { you: false, text: reply, count, tone, topic, live },
+      {
+        you: false,
+        text: reply,
+        count,
+        tone,
+        topic,
+        live,
+        gemini: turn.gemini,
+      },
     ],
     unread: thread.unread + 1,
   };
 }
 
-function startChat(story: Story, initial?: ChatSave): ChatSave {
+function startChat(story: Story, initial?: ChatSave): ChatState {
   const blank = { messages: [], draft: "", history: false, unread: 0 };
-  if (!initial) return { selected: "Mira", Mira: blank, Pippin: blank };
+  const chat: ChatState = {
+    selected: "Mira",
+    Mira: blank,
+    Pippin: blank,
+    June: blank,
+    Sol: blank,
+    ...initial,
+  };
+  if (!initial) return chat;
   // Unsent batches need no network lookup. Never resubmit a saved message.
-  const chat = { ...initial };
   for (const name of contacts) {
-    const { turns, pending } = conversation(chat[name], story);
+    const { turns, pending } = conversation(chat[name], story, name);
     if (!pending.length || progress(turns).outcome !== "talking") continue;
     if (pending[0]?.live && pending[0]?.id) continue;
     const line = pending.map((m) => m.text).join("\n");
-    const answer = name === "Mira" ? respond : askPippin;
     chat[name] = deliver(
       chat[name],
-      answer(story, turns, line),
+      replyTo(name, story, turns, line),
       pending.length,
     );
   }
@@ -218,11 +249,12 @@ function useConversation(
   thread: Thread,
   story: Story,
   enabled: boolean,
+  gemini: boolean,
   variation: Variation | undefined,
   receive: (turn: Turn, count: number, failed: boolean) => void,
 ) {
   const { turns, pending } = useMemo(
-    () => conversation(thread, story),
+    () => conversation(thread, story, name),
     [thread.messages, thread.effects],
   );
   const state = useMemo(() => progress(turns), [turns]);
@@ -260,8 +292,8 @@ function useConversation(
             ? await play(undefined, signal, id)
             : await play(
                 {
-                  ...requestFor(story, turns, line),
-                  contact: name === "Mira" ? "mira" : "pippin",
+                  ...requestFor(story, turns, line, gemini),
+                  contact: handles[name],
                   id,
                   variation: variation && {
                     opener: variation.opener,
@@ -273,19 +305,15 @@ function useConversation(
         const ai = validReply(response) ? response : undefined;
         if (signal.aborted) return;
         busy.current = false;
-        const turn =
-          name === "Mira"
-            ? respond(story, turns, line, ai)
-            : ai
-              ? { line, tone: "ask" as const, reply: ai.reply, live: true }
-              : askPippin(story, turns, line);
+        const turn = replyTo(name, story, turns, line, ai);
+        if (ai && response?.gemini) turn.gemini = true;
         receive(turn, batch.length, live && !ai && !recovery);
         if (live && (ai || !recovery)) void settle(id, !!ai);
       },
       Math.max(0, deadline - Date.now()),
     );
     return () => window.clearTimeout(timer);
-  }, [pending, enabled]);
+  }, [pending, enabled, gemini]);
 
   return {
     ...state,
@@ -323,6 +351,8 @@ function Bubble({
 export function Chat({
   story,
   battery,
+  gemini,
+  openChat,
   variation,
   openNotes,
   messagesOpen,
@@ -350,40 +380,42 @@ export function Chat({
   const page = history ? `${name}-history` : name;
   const previousPage = useRef(page);
   const live = enabled && !paused;
-  const counts = chat.Mira.unread + chat.Pippin.unread;
-  const mira = useConversation(
-    "Mira",
-    chat.Mira,
-    story,
-    live,
-    variation,
-    (turn, count, failed) => {
-      update("Mira", (thread) => deliver(thread, turn, count));
+  const counts = contacts.reduce(
+    (total, contact) => total + chat[contact].unread,
+    0,
+  );
+  function receive(contact: Contact) {
+    return (turn: Turn, count: number, failed: boolean) => {
+      update(contact, (thread) => deliver(thread, turn, count));
       if (failed) {
         setPaused(true);
         onUnavailable?.();
       }
-    },
-  );
-  const pippin = useConversation(
-    "Pippin",
-    chat.Pippin,
-    story,
-    live,
-    variation,
-    (turn, count, failed) => {
-      update("Pippin", (thread) => deliver(thread, turn, count));
-      if (failed) {
-        setPaused(true);
-        onUnavailable?.();
-      }
-    },
-  );
-  const state = name === "Mira" ? mira : pippin;
+    };
+  }
+  function useThread(contact: Contact) {
+    return useConversation(
+      contact,
+      chat[contact],
+      story,
+      live,
+      gemini,
+      variation,
+      receive(contact),
+    );
+  }
+  const threads = {
+    Mira: useThread("Mira"),
+    Pippin: useThread("Pippin"),
+    June: useThread("June"),
+    Sol: useThread("Sol"),
+  };
+  const { Mira: mira } = threads;
+  const state = threads[name];
   const ended = mira.outcome !== "talking";
   const offline = state.outcome === "left";
   const mood =
-    name === "Pippin"
+    name !== "Mira"
       ? "normal"
       : state.outcome === "open"
         ? "happy"
@@ -393,6 +425,21 @@ export function Chat({
             ? "normal"
             : "worried";
 
+  function select(contact: Contact) {
+    setSearch(false);
+    setPicker(false);
+    setTerm("");
+    setChat((current) => ({ ...current, selected: contact }));
+  }
+  useLayoutEffect(() => {
+    openChat.current = (contact) => {
+      select(contact);
+      update(contact, (thread) => ({ ...thread, history: false }));
+    };
+    return () => {
+      openChat.current = null;
+    };
+  }, [openChat]);
   function update(contact: Contact, change: (thread: Thread) => Thread) {
     setChat((current) => ({ ...current, [contact]: change(current[contact]) }));
   }
@@ -401,11 +448,10 @@ export function Chat({
   }, [messagesOpen]);
   function answerCall(line: string) {
     if (!call || ended) return { reply: "", ended: true };
-    const turns = call === "Mira" ? mira.turns : pippin.turns;
-    const turn =
-      call === "Mira"
-        ? respond(story, turns, line)
-        : askPippin(story, turns, line);
+    const turns = threads[call].turns;
+    const turn = spokenTurn(call, story, turns, line);
+    const outcome =
+      call === "Mira" ? progress([...turns, turn]).outcome : "talking";
     const promised = /\b(i promise|i swear|i[’']?ll|i will)\b/i.test(line);
     update(call, (thread) => ({
       ...thread,
@@ -416,15 +462,17 @@ export function Chat({
           tone: turn.tone,
           topic: turn.topic,
           invited: turn.reply === story.invitation,
-          witnessed: turn.reply === story.pippin.witnessed,
+          witnessed:
+            call !== "Mira" && turn.reply === friend(story, call).witnessed,
+          detail: call !== "Mira" && turn.reply === friend(story, call).detail,
           promised,
+          opened: outcome === "open",
         },
       ],
     }));
     return {
       reply: turn.reply,
-      ended:
-        call === "Mira" && progress([...turns, turn]).outcome !== "talking",
+      ended: outcome !== "talking",
     };
   }
 
@@ -499,7 +547,8 @@ export function Chat({
       if (id && !history && !ended) attach(id);
     },
   };
-  const earlier = name === "Mira" ? story.history : story.pippin.history;
+  const witness = name === "Mira" ? null : friend(story, name);
+  const earlier = witness?.history ?? story.history;
   const opening =
     name === "Mira"
       ? [
@@ -507,7 +556,7 @@ export function Chat({
           { name, text: "it’s fine." },
           { name, text: "really. don’t worry about it." },
         ]
-      : [{ name, text: story.pippin.opener }];
+      : [{ name, text: witness?.opener ?? "" }];
   const lines = history
     ? earlier.map((text, i) => ({
         name: i === 1 ? "You" : name,
@@ -584,12 +633,7 @@ export function Chat({
             type="button"
             key={contact}
             aria-pressed={contact === name}
-            onClick={() => {
-              setSearch(false);
-              setPicker(false);
-              setTerm("");
-              setChat((current) => ({ ...current, selected: contact }));
-            }}
+            onClick={() => select(contact)}
           >
             <span
               class={
@@ -797,12 +841,13 @@ export function Chat({
           </form>
           {paused ? (
             <small class="error" role="status">
-              Live replies paused. You can keep chatting locally.
+              Live replies paused. {gemini ? "Gemini unavailable. " : ""}Free
+              chat is on.
             </small>
           ) : (
             <small class="chat-status">
               {live
-                ? "Live · 5 energy per reply"
+                ? `${gemini ? "Gemini" : "Live"} · 5 energy per reply`
                 : "Free chat · Shift + Enter for a new line"}
             </small>
           )}

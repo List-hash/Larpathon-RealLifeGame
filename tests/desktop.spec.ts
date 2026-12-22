@@ -109,6 +109,7 @@ test.describe("portrait desktop", () => {
         "I’m sorry I missed your set.",
         "I'm sorry I posted your demo.",
         "I'm sorry about your missing credit.",
+        "I’m sorry I cut out the blurry one.",
       ];
       await draft.fill(messages[i] ?? "");
       await button(page, "Send reply").tap();

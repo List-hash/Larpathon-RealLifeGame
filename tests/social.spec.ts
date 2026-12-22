@@ -19,7 +19,7 @@ async function send(page: Page, line: string) {
 }
 async function enable(page: Page) {
   await battery(page).click();
-  await page.getByLabel("Use live replies for both friends").check();
+  await page.getByLabel("Use live replies for all friends").check();
   await button(page, "Keep playing").click();
 }
 test("Hills loads and the taskbar shows one persistent balance for every friend and tab", async ({

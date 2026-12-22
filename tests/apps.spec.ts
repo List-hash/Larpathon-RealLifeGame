@@ -370,3 +370,51 @@ test("save and rename Notes files, cancel closing and choose what to discard", a
   await expect(editor).toHaveValue("draft one");
   await expect(page.getByRole("log")).not.toContainText("draft");
 });
+
+test("a bookmarked Loop post leads to a private chat, with separate drafts on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const draft = page.getByLabel("Your reply");
+  await draft.fill("Mira draft");
+  await button(page, "Loop").click();
+  const feed = page.getByRole("region", { name: "Loop", exact: true });
+  await expect(feed.getByRole("article")).toHaveCount(8);
+  await feed
+    .getByRole("button", { name: /Save post by June/ })
+    .first()
+    .click();
+  await button(page, "Saved (1)").click();
+  await expect(feed.getByRole("article")).toHaveCount(1);
+  await button(page, "Profile of June").click();
+  await button(page, "Message June").click();
+  await expect(draft).toBeFocused();
+  await draft.fill("What did you see tonight?");
+  await draft.press("Enter");
+  await expect(page.getByRole("log")).toContainText("house light");
+  await draft.fill("June draft");
+  await button(page, "Sol").click();
+  await draft.fill("Sol draft");
+  await button(page, "Mira").click();
+  await expect(draft).toHaveValue("Mira draft");
+  await button(page, "Start").click();
+  await button(page, "Save & Quit").click();
+  await button(page, "Continue").click();
+  await page
+    .getByRole("button", { name: /Manual/ })
+    .first()
+    .click();
+  await button(page, "Sol").click();
+  await expect(draft).toHaveValue("Sol draft");
+  await button(page, "June").click();
+  await expect(draft).toHaveValue("June draft");
+  await button(page, "Loop").click();
+  await button(page, "All posts").click();
+  await button(page, "Saved (1)").click();
+  await expect(feed).toContainText("One mic, one lamp");
+  expect(
+    await feed
+      .locator(".feed")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+});

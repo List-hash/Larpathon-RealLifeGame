@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { cloudToken, configureCloud } from "./cloud";
 import type { Battery, ServiceStatus, Variation } from "./energy";
+import type { handles } from "./friends";
 import type { ChatRequest } from "./game";
 
 const empty: Battery = {
@@ -16,7 +17,7 @@ export { isVariation, newId } from "./energy";
 type Action =
   | (ChatRequest & {
       id: string;
-      contact: "mira" | "pippin";
+      contact: (typeof handles)[keyof typeof handles];
       variation?: Pick<Variation, "hint" | "opener">;
     })
   | { action: "generate"; id: string; night: string }
@@ -42,7 +43,7 @@ export async function play(
   const headers = new Headers();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (action) headers.set("Content-Type", "application/json");
-  const timeout = AbortSignal.timeout(lookup ? 1800 : 10000);
+  const timeout = AbortSignal.timeout(lookup ? 1800 : 16000);
   try {
     const res = await fetch(
       `/api/play${lookup ? `?result=${encodeURIComponent(lookup)}` : ""}`,
@@ -71,6 +72,7 @@ export async function play(
     ) {
       publish({
         enabled: result.enabled,
+        gemini: result.gemini ?? current.gemini,
         cloud: result.cloud ?? current.cloud,
         battery: result.battery,
       });

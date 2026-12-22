@@ -27,6 +27,7 @@ import { BatteryButton, BatteryPanel } from "./battery";
 import { Chat } from "./chat";
 import { signedIn, subscribeCloud, syncCloud } from "./cloud";
 import type { Battery, Variation } from "./energy";
+import type { Contact } from "./friends";
 import { fileView, folderName, initialFiles } from "./library";
 import message from "./message.svg";
 import { isVariation, newId, play, settle, useService } from "./play";
@@ -115,9 +116,27 @@ function Desktop() {
   const [session, setSession] = useState<Session | null>(null);
   const [dialog, show] = useState<SystemDialog | null>(null);
   const [saves, setSaves] = useState(loadSaves);
-  const { battery, cloud } = useService();
+  const { battery, cloud, gemini = false } = useService();
   const available = battery.available;
-  const [live, enable] = useState(false);
+  const [choice, enable] = useState<boolean | undefined>(() => {
+    try {
+      return localStorage.getItem("its-fine.free-chat") === "on"
+        ? false
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  function chooseReplies(useLive: boolean) {
+    enable(useLive);
+    try {
+      if (useLive) localStorage.removeItem("its-fine.free-chat");
+      else localStorage.setItem("its-fine.free-chat", "on");
+    } catch {
+      // Keep the choice for this page if local storage is unavailable.
+    }
+  }
+  const live = choice ?? (gemini && available);
   const generating = useRef<AbortController | null>(null);
   const [prefs, change] = useState(preferences);
   const [notice, notify] = useState("");
@@ -163,11 +182,11 @@ function Desktop() {
     };
   }, []);
   useEffect(() => {
-    if (live && !available) {
+    if ((live || (gemini && choice === undefined)) && !available) {
       enable(false);
       notify("Switched to free chat. Check Social Battery for availability.");
     }
-  }, [available, live]);
+  }, [available, live, gemini, choice]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => notify(""), 2800);
@@ -450,6 +469,7 @@ function Desktop() {
           tray={tray}
           sound={prefs.sound}
           enabled={live && available}
+          gemini={gemini}
           battery={battery}
           onUnavailable={() => enable(false)}
           save={autosave}
@@ -600,9 +620,10 @@ function Desktop() {
           )}
           {dialog === "Social Battery" && (
             <BatteryPanel
+              gemini={gemini}
               battery={battery}
               live={live}
-              enable={enable}
+              enable={chooseReplies}
               close={close}
               save={
                 session
@@ -618,7 +639,8 @@ function Desktop() {
             <>
               <p>
                 Type to Mira in <b>Messages</b>. Enter sends your reply. Shift +
-                Enter starts a new line. Ask Pippin for a second perspective.
+                Enter starts a new line. Ask Pippin, June or Sol for their side
+                of the story.
               </p>
               <p>
                 Check <b>Earlier</b>, open a picture in <b>Files</b> or read a
@@ -663,13 +685,15 @@ function Desktop() {
                   type="checkbox"
                   checked={live}
                   disabled={!available}
-                  onChange={() => enable(!live)}
+                  onChange={() => chooseReplies(!live)}
                 />
-                Use live replies for both friends
+                Use live replies for all friends
               </label>
               <small>
                 {available
-                  ? "Live replies use the local story server and cost 5 energy each."
+                  ? gemini
+                    ? "Gemini gets your sent message and up to five recent live exchanges in this chat. Each reply costs 5 energy and may use paid API quota."
+                    : "Live replies use the local story server and cost 5 energy each."
                   : "Live replies unavailable."}{" "}
                 Regular chat is free.
               </small>
@@ -829,6 +853,7 @@ function Dialog({
 }
 
 type RoomProps = {
+  gemini: boolean;
   battery: Battery;
   session: Session;
   story: Story;
@@ -844,6 +869,7 @@ type RoomProps = {
 
 function Room({
   battery,
+  gemini,
   session,
   story,
   enabled,
@@ -876,12 +902,17 @@ function Room({
     previous.current = unread;
   }, [unread, sound]);
   const openApp = useRef<((app: AppId) => void) | null>(null);
+  const openChat = useRef<((name: Contact) => void) | null>(null);
   const notesClose = useRef<((close: () => void) => void) | null>(null);
   const props = {
     story,
     state: appsState,
     onChange: setApps,
     open: (app: AppId) => openApp.current?.(app),
+    message: (contact: Contact) => {
+      openChat.current?.(contact);
+      openApp.current?.("Messages");
+    },
   };
   const selected = chat?.selected ?? "Mira";
   const folderPreview = (app: "Files" | "Files 2" | "Photos") => {
@@ -894,7 +925,7 @@ function Room({
   return (
     <WindowManager
       previews={{
-        Messages: `${selected} · ${chat?.[selected].history ? "Earlier" : "Tonight"}${unread ? ` · ${unread} unread` : ""}`,
+        Messages: `${selected} · ${chat?.[selected]?.history ? "Earlier" : "Tonight"}${unread ? ` · ${unread} unread` : ""}`,
         Loop: appsState.loopFilter ?? story.post.handle,
         Notes:
           appsState.disk?.find((f) => f.id === appsState.noteId)?.name ??
@@ -920,6 +951,8 @@ function Room({
       {{
         Messages: (
           <Chat
+            gemini={gemini}
+            openChat={openChat}
             story={story}
             battery={battery}
             variation={snapshot.variation}

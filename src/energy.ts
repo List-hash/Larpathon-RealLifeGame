@@ -8,6 +8,7 @@ export type Battery = {
 
 export type ServiceStatus = {
   enabled: boolean;
+  gemini?: boolean;
   battery: Battery;
   cloud?: { url: string; key: string };
 };

@@ -237,4 +237,69 @@ export const stories: [Story, ...Story[]] = [
     confession:
       "i’ve never had my name on something in a shop before. i took my mum to see it and she asked which bit was mine. i felt invisible.",
   },
+  {
+    id: "booth",
+    name: "One more frame",
+    date: "Sat, 9 Nov",
+    opener: "I posted the three good ones. Did you get the strip?",
+    history: [
+      "remember our first pier photo? we had to share one paper crown",
+      "Same booth, same crown, every year. Just us.",
+      "one more for the wall before they close for winter?",
+    ],
+    post: {
+      owner: "You",
+      handle: "@nightbus",
+      time: "8:20 pm",
+      caption:
+        "Closing night at the pier. Cut out the blurry one. Everyone looks great in these three!",
+      comment: "where did the one with the flying crown go?",
+      alt: "Three booth pictures of four friends. A paper crown moves from head to head.",
+    },
+    file: {
+      name: "pier-strip.png",
+      alt: "Three group pictures above a blurred fourth frame with two people sharing a paper crown.",
+      detail:
+        "7:12 pm · Uncut scan from Sol. Four flashes, with only two faces in the last picture.",
+      sidecar: "booth.txt",
+      memo: "Pier booth, one token per strip. Ask Sol to send the scan. Winter closure starts tomorrow. Keep a copy for Mira’s wall.",
+    },
+    memories: {
+      promise: {
+        pattern:
+          /\b(tradition|every year|just us|always|annual|wall|promise[ds]?|first (photo|picture))\b/,
+        fact: "Every year the player and Mira take a booth picture together for her wall.",
+        reaction: "i left a space on my wall for this year",
+      },
+      event: {
+        pattern:
+          /\b(photo[s]?|picture[s]?|booth|pier|strip|frame[s]?|token[s]?|group|posted|everyone)\b/,
+        fact: "The player posted three group photos. The booth closed after the last strip.",
+        reaction: "i love our friends. i just wanted one without everyone else",
+      },
+      detail: {
+        pattern:
+          /\b(blur(ry|red)?|crown|fourth|uncut|smudged|two of us|cut out|cropped)\b/,
+        fact: "The blurry fourth frame is the only one with just the player and Mira sharing the paper crown.",
+        reaction:
+          "i was trying to get the crown over both our heads when it flashed. did sol send you that one?",
+      },
+    },
+    pippin: {
+      history: [
+        "Only four fit in the booth. I’ll stand guard.",
+        "Could you get a picture of us going in?",
+        "Absolutely. I have a very steady hand.",
+      ],
+      opener: "I have a very impressive photo of my own elbow.",
+      witnessed:
+        "Mira kept looking for a spare token after the last flash. We were all out.",
+      detail:
+        "She had the paper crown tucked in her pocket. She said you two used it every year.",
+    },
+    hint: "do you still have the one you cut out?",
+    invitation: "can i tell you why i wanted that silly picture?",
+    confession:
+      "it’s the only one of just us. we’ve got one for every year we’ve been friends. i thought maybe you didn’t want to do that anymore. can we print the blurry one too?",
+  },
 ];

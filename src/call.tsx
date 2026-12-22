@@ -10,21 +10,28 @@ import {
 import { createPortal } from "preact/compat";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Battery } from "./energy";
+import { type Contact, contacts } from "./friends";
 import { newId, play } from "./play";
 import "./call.css";
 
 type Props = {
-  name: "Mira" | "Pippin";
+  name: Contact;
   battery: Battery;
   openNotes: () => void;
   answer: (line: string) => { reply: string; ended: boolean };
   onHangup: () => void;
 };
 
-type LocalOptions = { langs: string[]; processLocally: true };
+type LocalOptions = {
+  langs: string[];
+  processLocally: true;
+  quality?: "dictation";
+};
 type Recognizer = {
   processLocally: boolean;
   continuous: boolean;
+  interimResults: boolean;
+  phrases?: unknown[];
   lang: string;
   start(): void;
   abort(): void;
@@ -43,7 +50,7 @@ type Recognition = {
   install?(options: LocalOptions): Promise<boolean>;
 };
 
-const options: LocalOptions = { langs: ["en-US"], processLocally: true };
+const local: LocalOptions = { langs: ["en-US"], processLocally: true };
 const unavailable =
   "Local English speech isn’t available here. You can keep typing in Messages.";
 const exhausted =
@@ -54,6 +61,7 @@ type View = {
   install: boolean;
   busy: boolean;
   speaking: string;
+  heard: string;
   canRepeat: boolean;
   final: boolean;
   seconds: number;
@@ -64,6 +72,7 @@ const initial: View = {
   install: false,
   busy: false,
   speaking: "",
+  heard: "",
   canRepeat: false,
   final: false,
   seconds: 0,
@@ -75,12 +84,18 @@ function controller(props: () => Props, render: (view: View) => void) {
   let view = initial;
   const session = newId();
   let recognition: Recognition;
+  let options: LocalOptions = { ...local, quality: "dictation" };
+  let useHints = true;
   let mic: Recognizer | undefined;
   let voice: SpeechSynthesisVoice | undefined;
   let output: SpeechSynthesisUtterance | undefined;
   let lastReply = "";
   let stopped = false;
   let quiet = 0;
+  let pendingSpeech = 0;
+  let restart = 0;
+  let lastStart = 0;
+  let idleSince = 0;
   let clock = 0;
   let speechSince: number | null = null;
   let elapsed = 0;
@@ -119,6 +134,8 @@ function controller(props: () => Props, render: (view: View) => void) {
   }
   function disconnectMic() {
     window.clearTimeout(quiet);
+    window.clearTimeout(pendingSpeech);
+    window.clearTimeout(restart);
     const active = mic;
     mic = undefined;
     if (active) {
@@ -148,14 +165,17 @@ function controller(props: () => Props, render: (view: View) => void) {
   }
   function pause() {
     disconnectMic();
-    change({ mode: "paused" });
+    change({ mode: "paused", heard: "" });
   }
   function idleTimer() {
     window.clearTimeout(quiet);
-    quiet = window.setTimeout(pause, 30_000);
+    quiet = window.setTimeout(
+      pause,
+      Math.max(0, 30_000 - (performance.now() - idleSince)),
+    );
   }
 
-  function listen() {
+  function listen(resuming = false) {
     if (stopped || mic || output) return;
     try {
       const input = new recognition();
@@ -163,40 +183,91 @@ function controller(props: () => Props, render: (view: View) => void) {
       input.processLocally = true;
       if (!input.processLocally) return shutdown(unavailable);
       input.continuous = true;
+      input.interimResults = true;
+      lastStart = performance.now();
+      if (!resuming) idleSince = lastStart;
+      const Phrase = (
+        window as typeof window & {
+          SpeechRecognitionPhrase?: new (
+            word: string,
+            boost: number,
+          ) => unknown;
+        }
+      ).SpeechRecognitionPhrase;
+      if (useHints && Phrase && "phrases" in input) {
+        try {
+          input.phrases = contacts.map((n) => new Phrase(n, 3));
+        } catch {
+          // Some on-device recognizers lack vocabulary hints.
+        }
+      }
+      let finalWords = "";
+      let speechEnded = false;
+      const finish = () => {
+        if (mic !== input || !finalWords || !props().battery.canCall) return;
+        if (
+          lastReply &&
+          /^(?:please )?(?:(?:can|could|would) you )?(?:repeat|say (?:it|that) again|come again)\b/i.test(
+            finalWords,
+          )
+        )
+          return say(lastReply, false);
+        const { reply, ended } = props().answer(finalWords);
+        if (reply) say(reply, ended);
+        else hangup();
+      };
       input.lang = "en-US";
       input.onspeechstart = () => {
         if (mic !== input) return;
         window.clearTimeout(quiet);
+        window.clearTimeout(pendingSpeech);
+        speechEnded = false;
         speech(true);
       };
       input.onspeechend = () => {
         if (mic !== input) return;
         speech(false);
+        speechEnded = true;
+        idleSince = performance.now();
         idleTimer();
-      };
-      input.onresult = ({ resultIndex, results }) => {
-        if (mic !== input) return;
-        const result = results[resultIndex];
-        const line = result?.[0]?.transcript.trim();
-        if (!result?.isFinal || !line || !props().battery.canCall) return;
-        if (
-          lastReply &&
-          /^(?:please )?(?:repeat|say (?:it|that) again|come again|can you repeat that)\b/i.test(
-            line,
-          )
-        ) {
-          say(lastReply, false);
-          return;
+        if (finalWords) {
+          window.clearTimeout(pendingSpeech);
+          pendingSpeech = window.setTimeout(finish, 350);
         }
-        const { reply, ended } = props().answer(line);
-        if (reply) say(reply, ended);
-        else hangup();
+      };
+      input.onresult = ({ results }) => {
+        if (mic !== input) return;
+        window.clearTimeout(pendingSpeech);
+        // Each event contains the entire result list for this recognizer.
+        // Interim entries may be replaced. Don't act on guesses or lose
+        // the second half of an utterance when two finals arrive together.
+        const parts = Array.from(results);
+        const text = parts
+          .map((part) => part[0]?.transcript.trim())
+          .filter(Boolean)
+          .join(" ");
+        change({ heard: text });
+        finalWords = parts.every((part) => part.isFinal) ? text : "";
+        if (!finalWords) return;
+        pendingSpeech = window.setTimeout(finish, speechEnded ? 350 : 650);
       };
       input.onend = () => {
-        if (mic === input) pause();
+        if (mic !== input) return;
+        if (finalWords) return finish();
+        // Some engines close the stream between phrases. Recover once the
+        // device is free. Avoid a tight loop if start immediately fails.
+        if (performance.now() - lastStart < 500) return pause();
+        disconnectMic();
+        restart = window.setTimeout(() => listen(true), 180);
       };
       input.onerror = ({ error }) => {
         if (mic !== input) return;
+        if (error === "phrases-not-supported" && useHints) {
+          useHints = false;
+          disconnectMic();
+          restart = window.setTimeout(listen, 180);
+          return;
+        }
         if (error === "no-speech") return pause();
         shutdown(
           error === "not-allowed"
@@ -205,7 +276,7 @@ function controller(props: () => Props, render: (view: View) => void) {
         );
       };
       mic = input;
-      change({ mode: "listening", message: "", busy: false });
+      change({ mode: "listening", message: "", busy: false, heard: "" });
       input.start();
       if (mic === input) idleTimer();
     } catch {
@@ -252,10 +323,24 @@ function controller(props: () => Props, render: (view: View) => void) {
       };
       const engine =
         browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-      const voices = window.speechSynthesis
-        ?.getVoices()
-        .filter((v) => v.localService && /^en\b/i.test(v.lang));
-      voice = voices?.[props().name === "Mira" ? 0 : 1] ?? voices?.[0];
+      const synth = window.speechSynthesis;
+      if (synth && !synth.getVoices().length && synth.addEventListener) {
+        await new Promise<void>((resolve) => {
+          const ready = () => {
+            window.clearTimeout(timer);
+            synth.removeEventListener("voiceschanged", ready);
+            resolve();
+          };
+          const timer = window.setTimeout(ready, 1500);
+          synth.addEventListener("voiceschanged", ready);
+        });
+        if (stopped) return;
+      }
+      const voices =
+        synth
+          ?.getVoices()
+          .filter((v) => v.localService && /^en\b/i.test(v.lang)) ?? [];
+      voice = voices[contacts.indexOf(props().name) % (voices.length || 1)];
       if (!voice || !engine?.available || !window.SpeechSynthesisUtterance)
         return change({ busy: false, message: unavailable });
       recognition = engine;
@@ -270,8 +355,13 @@ function controller(props: () => Props, render: (view: View) => void) {
             : unavailable,
         });
       }
-      const status = await engine.available(options);
-      if (stopped || !props().battery.canCall) return;
+      let status = await engine.available(options);
+      if (status === "unavailable" && options.quality) {
+        options = local;
+        status = await engine.available(options);
+      }
+      if (stopped) return;
+      if (!props().battery.canCall) return change({ busy: false });
       if (status !== "available") {
         const install = status === "downloadable" && !!engine.install;
         return change({
@@ -297,7 +387,7 @@ function controller(props: () => Props, render: (view: View) => void) {
     mute() {
       if (view.mode === "listening") {
         disconnectMic();
-        change({ mode: "muted" });
+        change({ mode: "muted", heard: "" });
       } else {
         change({ mode: "listening" });
         listen();
@@ -352,7 +442,9 @@ export function Call(props: Props) {
         ? "Paused"
         : view.speaking
           ? "Speaking · Mic off"
-          : "Mic on";
+          : view.heard
+            ? "Listening…"
+            : "Mic on";
   return createPortal(
     view.mode === "setup" ? (
       <dialog
@@ -370,9 +462,9 @@ export function Call(props: Props) {
             Notes.
           </p>
           <p>
-            Speech stays on this device. Your browser needs microphone access
-            and local English speech tools. Five seconds of speech uses one
-            energy.
+            Calls use your browser’s microphone and local English speech tools.
+            Speech stays on this device. Five seconds of speech uses one energy.
+            Turn on live captions to check what the mic hears.
           </p>
           <p role="status">
             {battery.canCall
@@ -478,9 +570,14 @@ export function Call(props: Props) {
                 <PhoneOff size={18} />
               </button>
             </div>
-            {captions && view.speaking && (
+            {captions && (view.speaking || view.heard) && (
               <p class="call-caption" role="status">
-                {view.speaking}
+                {view.heard && <span>You · {view.heard}</span>}
+                {view.speaking && (
+                  <span>
+                    {name} · {view.speaking}
+                  </span>
+                )}
               </p>
             )}
           </>

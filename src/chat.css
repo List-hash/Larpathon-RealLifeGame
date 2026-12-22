@@ -97,3 +97,32 @@
     width: 42px;
   }
 }
+
+@container (width < 430px) {
+  .contacts .light.online {
+    display: none;
+  }
+  .contacts button {
+    padding-inline: 6px;
+    font-size: 14px;
+    gap: 3px;
+  }
+  .contacts .badge {
+    font-size: 12px;
+    padding-inline: 3px;
+    min-width: 14px;
+  }
+}
+@container (width < 335px) {
+  .contacts button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .contacts .toggle-search {
+    min-width: 30px;
+    padding-inline: 4px;
+  }
+  .contacts .light {
+    display: none;
+  }
+}

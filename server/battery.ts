@@ -302,13 +302,14 @@ export class BatteryBook {
     });
   }
 
-  finish(owner: string, id: string, output: number) {
+  finish(owner: string, id: string, output: number, input?: number) {
     // Keep actual engine usage even when delivery fails or a local reply wins.
-    this.db
-      .prepare(`UPDATE usage SET spend=input+?,
+    const row = this.db
+      .prepare(`UPDATE usage SET input=COALESCE(?,input),spend=COALESCE(?,input)+?,
       state=CASE WHEN state='reserved' THEN 'ready' ELSE state END
-      WHERE owner=? AND id=? AND state IN ('reserved','cancelled')`)
-      .run(2 * output, owner, id);
+      WHERE owner=? AND id=? AND state IN ('reserved','cancelled') RETURNING state`)
+      .get(input ?? null, input ?? null, 2 * output, owner, id);
+    return row?.state === "ready";
   }
 
   settle(owner: string, id: string, action: "accept" | "cancel" | "end") {

@@ -64,6 +64,9 @@
   position: absolute;
   bottom: calc(100% + 5px);
   max-width: 100%;
+  max-height: 30vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
   background: var(--ink);
   color: white;
   padding: 6px 10px;
@@ -75,4 +78,12 @@
   .call-state span {
     display: inline;
   }
+}
+
+.call-caption span {
+  display: block;
+}
+.call-caption span + span {
+  margin-top: 5px;
+  color: #ffdfaa;
 }

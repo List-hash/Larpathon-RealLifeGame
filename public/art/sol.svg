@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <title>Sol</title>
+  <path fill="#ffcb61" d="M0 0h32v32H0z"/>
+  <path fill="#fff4ab" d="M3 3h1v2h2v1H4v2H3V6H1V5h2zm24 18h1v2h2v1h-2v2h-1v-2h-2v-1h2zm2-17h2v2h-2z"/>
+  <path fill="#482442" d="M3 32v-4h3v-2h4v-2h2v-1H9v-2H6v-3H4v-5H3V9h2V6h4V4h3V3h7v1h5v2h3v4h2v5h-2v4h-2v2h-3v2h-3v2h4v2h3v2h2v3z"/>
+  <path fill="#93404a" d="M6 15V9h2V6h4V5h9v2h4v4h2v3h-3v-2h-5v2h-3v-3h-3v2H9v2z"/>
+  <path fill="#ffbf89" d="M8 14h4v-2h2v2h5v-2h2v2h3v6h-3v2h-3v5h-5v-4h-2v-2H9v-2H8z"/>
+  <path fill="#ec7b5f" d="M9 19h4v1H9zm10 0h3v1h-3zm-6 4h5v2h-5z"/>
+  <path fill="#282546" d="M7 15h18v1H7zm1 1h1v2h5v-2h1v3H8zm9 0h1v2h5v-2h1v3h-7zm-5 0h1v2h-1zm7 0h1v2h-1zm-6 5h4v1h-4zm4-1h1v1h-1z"/>
+  <path fill="#4988b2" d="M4 32v-3h3v-2h5v2h7v-2h4v2h3v3zM7 9V7h3V5h2V3h10v2h3v3h3v2H16V9z"/>
+  <path fill="#a7efda" d="M10 7h3V5h6v1h-5v2h-4zm6 2h11v1H16zM13 27h5v5h-5z"/>
+</svg>

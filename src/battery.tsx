@@ -41,6 +41,7 @@ export function BatteryButton({
 
 export function BatteryPanel({
   battery,
+  gemini,
   live,
   enable,
   save,
@@ -48,6 +49,7 @@ export function BatteryPanel({
 }: {
   battery: Battery;
   live: boolean;
+  gemini: boolean;
   enable: (state: boolean) => void;
   save?: () => void;
   close: () => void;
@@ -89,8 +91,10 @@ export function BatteryPanel({
         <dd>1</dd>
       </dl>
       <p>
-        Live replies use the game’s local story engine. You can always finish a
-        story with regular chat.
+        {gemini
+          ? "Gemini receives sent messages and up to five recent live exchanges with that friend. API charges may apply."
+          : "Live replies use the game’s local story engine."}{" "}
+        Turn live replies off for free chat.
       </p>
       <label>
         <input
@@ -99,7 +103,7 @@ export function BatteryPanel({
           disabled={!available && !live}
           onChange={() => enable(!live)}
         />{" "}
-        Use live replies for both friends
+        Use live replies for all friends
       </label>
       {save && (
         <div class="dialog-actions">

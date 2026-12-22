@@ -1,8 +1,8 @@
 # It's Fine
 
-Mira keeps saying “it’s fine.” Type to her, ask Pippin what they saw, or explore a fictional ’90s desktop. You win when Mira opens up and lose if she leaves the conversation.
+Mira keeps saying “it’s fine.” Type to her, ask Pippin, June or Sol what they saw, or explore a fictional ’90s desktop. You win when Mira opens up and lose if she leaves the conversation.
 
-This playable build has three prepared nights. All three work locally, including free typing and both endings. You can also try story variations, Social Battery, voice calls on supported browsers and optional [cloud saves](docs/cloud.md).
+This playable build has four prepared nights. All four work locally, including free typing and both endings. You can also try story variations, Social Battery, voice calls on supported browsers and optional [cloud saves](docs/cloud.md).
 
 ![Mira’s chat beside a Loop post from The Lantern on the game's pixel-art desktop](docs/desktop.png)
 
@@ -21,9 +21,10 @@ Leave the server terminal open. Running `npm run dev` again prints the existing 
 ## Play
 
 - **Start game** opens a fresh night. It tries the unplayed stories first. Choose a particular story from **Night** or use **Replay** after an ending.
-- In **Messages**, type to Mira or Pippin. Enter sends, Shift + Enter adds a line. Quick messages to one friend get a single reply. Each friend has a separate draft and unread count. **Earlier** is read-only. **Tonight** returns to the conversation.
+- In **Messages**, type to Mira, Pippin, June or Sol. Enter sends, Shift + Enter adds a line. Quick messages to one friend get a single reply. Each friend has a separate draft and unread count. **Earlier** is read-only. **Tonight** returns to the conversation.
 - In local mode the game recognizes a limited set of topics and intentions. Try asking what happened, then respond to what Mira tells you. A question or apology about a specific detail can help. You can finish through conversation alone.
-- On **Loop**, expand the comment. In **Files**, read the text file or open the picture. Zoom in and drag to pan. Nothing you view is automatically announced to friends.
+- On **Loop**, expand the featured comment, explore a tag or open a friend’s profile to message them. Bookmark posts to find them again under **Saved** in this playthrough.
+- In **Files**, read the text file or open the picture. Zoom in and drag to pan. Try **Night → One more frame** and compare the group pictures on Loop with the original photo strip in Files. Nothing you view is automatically announced to friends.
 - **Notes** starts blank. Type freely, toggle word wrap or press Ctrl + F (Command + F on Mac) to find and replace text. Your notes stay in that playthrough.
 
 ### Desktop controls
@@ -41,13 +42,22 @@ Choose **Continue** to load or delete a save. Loading a manual checkpoint starts
 
 Saves use local storage for the current browser profile and site address. People who share that profile can open the saves. Clearing site data removes them. Keep the same host and port when returning.
 
-## Test optional features
+## Gemini and Social Battery
 
-The development and preview servers run the local story engine at `/api/play`. The current game does not call Gemini. Changes to `GEMINI_API_KEY` and `GEMINI_MODEL` have no effect on play.
+The development and preview servers run the game API at `/api/play`. For Gemini messaging, copy [.env.example](.env.example) to `.env` if needed. Set `GEMINI_API_KEY` to your [Google AI Studio key](https://aistudio.google.com/api-keys) and restart the server. The default `GEMINI_MODEL` is `gemini-3.1-flash-lite`. Keep the key on the server and keep the development server private.
 
-- Choose **New variation** on the title screen to try a different version of a prepared night for 10 energy.
-- Open **Social Battery** in the taskbar and select **Use live replies for both friends**. Each reply costs 5 energy. Regular chat remains free at zero energy.
-- In **Messages**, select the phone button to try a call. Calls require microphone access and on-device English speech recognition and synthesis. Five seconds of speech costs 1 energy. If local speech is unavailable, keep playing by text.
+With a key configured, **Gemini · 5 energy per reply** appears below the message box by default. Gemini receives the sent text, the selected friend’s fictional background, relevant story information, and up to five recent Gemini exchanges in that conversation. A photo attachment sends its written description. Notes, drafts, calls and other conversations stay out of requests. Provider charges may apply.
+
+- A burst of messages to one friend costs **5 energy** when a live reply arrives. Watch the taskbar drop from 100 to 95. Energy returns as usage leaves the server’s rolling capacity window. The balance is shared across friends, browser tabs and nights.
+- For free chat, open **Social Battery** and turn off **Use live replies for all friends**. The browser remembers that choice. Without a key the game starts in free chat, with the option to try metered replies from the built-in story engine.
+- If the service fails, the game answers locally without charging for the failed reply. Re-enable live replies in **Social Battery** when available. You can finish any night for free at zero energy.
+- **New variation** costs 10 energy and uses a different written motivation for the selected incident.
+
+## Calls and cloud saves
+
+- In **Messages**, select the phone button and allow microphone access. Calls use the browser’s on-device English recognition, local voice and the game’s written dialogue. Gemini is used for messaging only. If prompted, install the English speech pack first.
+- Try “Can you hear me?” and wait for **Mic on** before speaking again. Use **Live captions** to check what the browser heard. **Interrupt** cuts a reply short and reopens the microphone. **Resume** restarts listening after a long pause.
+- Five seconds of speech uses 1 energy. The game saves relationship changes without audio or transcripts. If local speech is unavailable, keep playing by text.
 - To test saving across devices, follow the [Supabase setup guide](docs/cloud.md). Guest saves work without setup.
 
 ## Verify changes

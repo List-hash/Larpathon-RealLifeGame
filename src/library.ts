@@ -10,11 +10,13 @@ export type PhotoId = (typeof photoIds)[number];
 export function photos(story: Story) {
   const src = `/art/${story.id}.svg`;
   const taken =
-    story.id === "print"
-      ? "Yesterday · 4:20 pm"
-      : story.id === "echo"
-        ? "Yesterday · 5:10 pm"
-        : `${story.date} · 8:02 pm`;
+    story.id === "booth"
+      ? `${story.date} · 7:10 pm`
+      : story.id === "print"
+        ? "Yesterday · 4:20 pm"
+        : story.id === "echo"
+          ? "Yesterday · 5:10 pm"
+          : `${story.date} · 8:02 pm`;
   const uploaded = `${story.date} · ${story.post.time}`;
   return {
     original: {
@@ -154,6 +156,7 @@ const appSchema = z.object({
   recent: z.optional(z.array(z.string())),
   noteId: z.optional(z.string()),
   loopFilter: z.optional(z.string()),
+  savedPosts: z.optional(z.array(z.string())),
   views: z.optional(
     z.partialRecord(z.enum(["Files", "Files 2", "Photos"]), viewSchema),
   ),

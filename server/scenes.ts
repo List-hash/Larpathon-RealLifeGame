@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Variation } from "../src/energy.ts";
-import { type Reply, respond } from "../src/game.ts";
+import { askFriend, type Reply, respond } from "../src/game.ts";
 import { type Story, stories, type Topic, topics } from "../src/stories.ts";
 
 export const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
@@ -13,7 +13,7 @@ const prose = z.string().trim().min(1).max(240);
 export const chatSchema = z.strictObject({
   id,
   night,
-  contact: z.enum(["mira", "pippin"]).optional(),
+  contact: z.enum(["mira", "pippin", "june", "sol"]).optional(),
   previous: z.array(z.strictObject({ line, reply: prose })).max(5),
   mentioned: z.array(z.enum(topics)).max(topics.length),
   warned: z.boolean(),
@@ -27,7 +27,7 @@ export const actionSchema = z.union([
   z.strictObject({ action: z.enum(["accept", "cancel", "end"]), id }),
 ]);
 
-type Request = z.infer<typeof chatSchema>;
+export type Request = z.infer<typeof chatSchema>;
 type Perspective = {
   motivations: Variation[];
   mira: Record<Topic, string>;
@@ -38,6 +38,38 @@ type Perspective = {
 // Each variation builds on the same visible incident, changing what Mira
 // wanted and why it hurts. Only her private side of the story changes.
 const perspectives: Record<string, Perspective> = {
+  booth: {
+    motivations: [
+      {
+        opener: "Everyone wants copies of the booth pictures!",
+        hint: "i was going to send one to my gran",
+        invitation: "can i tell you who made the crown?",
+        confession:
+          "gran made that crown for us the first summer. she can’t get to the pier now. sending her the picture of us wearing it is how i take her along.",
+      },
+      {
+        opener: "I nearly threw the blurry one away. Lucky Sol scanned it.",
+        hint: "i actually liked that you could see us laughing",
+        invitation: "can i explain why i liked the bad take?",
+        confession:
+          "i never like how i look in pictures. that one caught me laughing so hard i forgot to pose. it was the only one i felt like myself in.",
+      },
+      {
+        opener: "The group shot is getting so many likes!",
+        hint: "i wanted to keep one thing off loop",
+        invitation: "can i ask for a favour about the last frame?",
+        confession:
+          "i wanted us to each have a copy of the blurry one, just between us. when you said you cut it out i didn’t know if you’d saved it. could we keep that one private?",
+      },
+    ],
+    mira: {
+      promise: "there’s a whole row of them above my bed",
+      event: "we ran out of tokens before we could try again",
+      detail: "i can still make out the two of us under that crown",
+    },
+    pippin: "We all squeezed in. I didn’t know she wanted a turn without us.",
+    repair: "could we get the last one from sol before winter?",
+  },
   encore: {
     motivations: [
       {
@@ -201,6 +233,10 @@ function witness(
 export function answer(request: Request): Reply {
   const { story, perspective } = setting(request.night);
   if (request.contact === "pippin") return witness(story, perspective, request);
+  if (request.contact === "june" || request.contact === "sol") {
+    const name = request.contact === "june" ? "June" : "Sol";
+    return askFriend(story, request.previous, request.move.line, name);
+  }
   const { topic, line } = request.move;
   const previous = request.previous.at(-1);
   const text = line.toLowerCase().replace(/[’']/g, "");

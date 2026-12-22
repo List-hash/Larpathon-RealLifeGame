@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import type { Connect } from "vite";
 import type { ServiceStatus } from "../src/energy.ts";
 import { BatteryBook, deliveryWindow, limits, tokens } from "./battery.ts";
+import { createWriter, scene, type Usage, type Writer } from "./gemini.ts";
 import { actionSchema, answer, identifier, variation } from "./scenes.ts";
 
 type Cloud = NonNullable<ServiceStatus["cloud"]>;
@@ -58,7 +59,20 @@ async function identity(cloud: Cloud | undefined, authorization: string) {
     return `account:${user.id}`;
 }
 
-export function playApi(env: Record<string, string>) {
+function configuredWriter(env: Record<string, string>) {
+  const key = env.GEMINI_API_KEY?.trim();
+  if (key)
+    return createWriter(
+      key,
+      env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite",
+    );
+}
+
+export function playApi(
+  env: Record<string, string>,
+  writer: Writer | undefined = configuredWriter(env),
+) {
+  let retryAfter = 0;
   const cloud = publicCloud(env);
   let book: BatteryBook | undefined;
   function storage() {
@@ -129,8 +143,14 @@ export function playApi(env: Record<string, string>) {
           `its_fine=${guest}; HttpOnly; Path=/api/play; SameSite=Strict; Max-Age=31536000`,
         );
       }
-      const reply = (code: number, result: object = {}) =>
-        send(code, { enabled: true, battery: ledger.status(owner), ...result });
+      const reply = (code: number, result: object = {}) => {
+        const battery = ledger.status(owner);
+        if (retryAfter > Date.now()) {
+          battery.available = false;
+          battery.retryAt = Math.max(retryAfter, battery.retryAt ?? 0);
+        }
+        send(code, { enabled: true, gemini: !!writer, battery, ...result });
+      };
       const now = Date.now();
       for (const [key, value] of ready)
         if (value.until <= now) ready.delete(key);
@@ -159,21 +179,49 @@ export function playApi(env: Record<string, string>) {
       const cached = ready.get(key);
       if (cached) return reply(200, cached.result);
       const kind = "action" in request ? "generate" : "chat";
-      const input = kind === "generate" ? 512 : tokens(JSON.stringify(request));
+      if (kind === "chat" && now < retryAfter) return reply(429);
+      // Include the instructions, schema and reply allowance until actual usage arrives.
+      const input =
+        "action" in request
+          ? 512
+          : writer
+            ? 1024 +
+              Math.ceil(Buffer.byteLength(JSON.stringify(scene(request))) / 2)
+            : tokens(JSON.stringify(request));
       const state = ledger.reserve(owner, id, kind, input);
       if (state !== "started") return reply(state === "blocked" ? 429 : 409);
       try {
         let result: object;
+        let usage: Usage | undefined;
         if ("action" in request) {
           const group = `${owner}:${request.night}`;
           const index = rotations.get(group) ?? randomInt(3);
           result = { variation: variation(request.night, index) };
           rotations.set(group, index + 1);
-        } else result = answer(request);
-        ledger.finish(owner, id, tokens(JSON.stringify(result)));
+        } else if (writer) {
+          const generated = await writer(request);
+          result = generated.message;
+          usage = generated.usage;
+        } else {
+          const { tone, reply } = answer(request);
+          result = { tone, reply };
+        }
+        const deliverable = ledger.finish(
+          owner,
+          id,
+          usage?.output ?? tokens(JSON.stringify(result)),
+          usage?.input,
+        );
+        if (!deliverable) return reply(409);
         ready.set(key, { until: now + deliveryWindow, result });
         return reply(200, result);
-      } catch {
+      } catch (error) {
+        if (
+          writer &&
+          kind === "chat" &&
+          (error as { status?: number })?.status === 429
+        )
+          retryAfter = Date.now() + 60_000;
         ledger.finish(owner, id, 0);
         ledger.settle(owner, id, "cancel");
         ready.delete(key);

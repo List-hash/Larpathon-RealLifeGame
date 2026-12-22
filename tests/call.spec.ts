@@ -82,6 +82,19 @@ async function begin(page: Page, mode = "available") {
     window.addEventListener("deny", () =>
       active?.onerror?.({ error: "not-allowed" }),
     );
+    window.addEventListener("fragment", (event) => {
+      const fragment = (event as CustomEvent<string>).detail;
+      active?.onresult?.({
+        resultIndex: 1,
+        results: [
+          { 0: { transcript: "I’m sorry I missed" }, isFinal: true },
+          {
+            0: { transcript: fragment },
+            isFinal: fragment === "your open mike.",
+          },
+        ],
+      });
+    });
     window.addEventListener("spoken", (event) => {
       active?.onspeechend?.();
       active?.onresult?.({
@@ -137,6 +150,10 @@ test("a private call can be interrupted, repeated and finished without changing 
   await button(page, "Mira").click();
   await start(page);
   await signal(page, "spoken", "What happened tonight?");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-speaking",
+    stories[0].hint,
+  );
   await signal(page, "finishReply");
   await signal(page, "spoken", "I am here to listen.");
   await expect(page.locator("html")).toHaveAttribute(
@@ -198,6 +215,10 @@ test("denied permission and disconnects leave text available, promises survive t
   await button(page, "Dismiss").click();
   await start(page);
   await signal(page, "spoken", "I promise I will help. JustBetweenUs");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-speaking",
+    /hold you/,
+  );
   await signal(page, "finishReply");
   await signal(page, "offline");
   await expect(page.locator("html")).toHaveAttribute("data-mic", "off");
@@ -256,10 +277,83 @@ test("only actual speech counts and the final five seconds close the microphone"
   await signal(page, "beginSpeech");
   await page.clock.runFor(2_100);
   await signal(page, "spoken", "Is the scarf still there? NotOnServer");
-  await page.clock.runFor(3_100);
+  await page.clock.runFor(3_600);
   await expect.poll(() => energy).toBe(0);
   await expect(page.locator("html")).toHaveAttribute("data-mic", "off");
   await expect.poll(() => actions.length).toBe(2);
   expect(actions).toMatchObject([{ action: "voice" }, { action: "end" }]);
   expect(JSON.stringify(actions)).not.toContain("NotOnServer");
+});
+
+test("mic checks, interim captions and split phrases produce one private answer", async ({
+  page,
+}) => {
+  await begin(page);
+  await start(page);
+  const html = page.locator("html");
+  await button(page, "Live captions").click();
+  await signal(page, "spoken", "Hey Myra, can you hear me?");
+  await expect(html).toHaveAttribute("data-speaking", /i can hear you/);
+  await signal(page, "finishReply");
+  await signal(page, "fragment", "your oven");
+  await expect(
+    page.getByRole("status").filter({ hasText: "your oven" }),
+  ).toBeVisible();
+  await expect(html).toHaveAttribute("data-mic", "on");
+  await signal(page, "fragment", "your open mike.");
+  await expect(html).toHaveAttribute("data-speaking", stories[0].confession);
+  await signal(page, "finishReply");
+  await expect(page.getByText("Mira opened up")).toBeVisible();
+  const saves = await page.evaluate(() => JSON.stringify(localStorage));
+  for (const fragment of ["oven", "open mike", "Myra"])
+    expect(saves).not.toContain(fragment);
+});
+
+test("a supporting friend can answer a call without text or a second reply after mute", async ({
+  page,
+}) => {
+  await begin(page);
+  await button(page, "Sol").click();
+  await start(page, "Sol");
+  await signal(page, "spoken", "What happened to Mira?");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-speaking",
+    /group shot/,
+  );
+  await signal(page, "finishReply");
+  await signal(page, "spoken", "tell me more");
+  await button(page, "Mute").click();
+  await button(page, "Unmute").click();
+  await signal(page, "spoken", "tell me more");
+  await expect(page.locator("html")).toHaveAttribute("data-speaking", /scarf/);
+  await button(page, "End call").click();
+  await expect(page.getByRole("log")).not.toContainText("group shot");
+});
+
+test("accepting an invitation on a call keeps the win after reloading", async ({
+  page,
+}) => {
+  await begin(page);
+  await start(page);
+  await signal(page, "spoken", "I am here for you");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-speaking",
+    stories[0].invitation,
+  );
+  await signal(page, "finishReply");
+  await signal(page, "spoken", "Yes, go ahead");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-speaking",
+    stories[0].confession,
+  );
+  await signal(page, "finishReply");
+  await expect(page.getByText("Mira opened up")).toBeVisible();
+  await page.reload();
+  await button(page, "Continue").click();
+  await page
+    .getByRole("button", { name: /Autosave/ })
+    .first()
+    .click();
+  await expect(page.getByText("Mira opened up")).toBeVisible();
+  await expect(page.getByRole("log")).not.toContainText("Yes, go ahead");
 });
